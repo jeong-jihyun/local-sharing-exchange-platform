@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>동네잇다 · 지역 나눔·교환</title>
+<style>
+:root{--green:#236b58;--deep:#17483d;--soft:#e7f3ee;--lime:#d9f27a;--bg:#f7f8f5;--text:#1d2925;--muted:#68756f;--line:#e5eae6;--white:#fff;--shadow:0 8px 28px #183d3010}
+*{box-sizing:border-box}body{margin:0;background:#e9eeea;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans KR","Malgun Gothic",sans-serif}
+button,input,textarea,select{font:inherit}button{cursor:pointer}
+.shell{max-width:430px;min-height:100dvh;margin:auto;background:var(--bg);position:relative;padding-bottom:88px;box-shadow:0 0 50px #1c35251a}
+.top{padding:18px 20px 12px;background:var(--bg);position:sticky;top:0;z-index:5}
+.brandline{display:flex;justify-content:space-between;align-items:center}.logo{font-weight:900;font-size:21px;letter-spacing:-1px;color:var(--deep)}.logo span{color:#80a93d}
+.location{border:0;background:var(--soft);color:var(--green);padding:9px 12px;border-radius:20px;font-size:12px;font-weight:700}
+.page{display:none;padding:8px 20px 24px;animation:fade .18s}.page.active{display:block}@keyframes fade{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}
+h1{font-size:25px;line-height:1.3;letter-spacing:-1px;margin:10px 0 8px}h2{font-size:18px;letter-spacing:-.5px;margin:24px 0 12px}p{line-height:1.55}.muted{color:var(--muted);font-size:13px}
+.search{display:flex;gap:8px;background:white;border:1px solid var(--line);border-radius:15px;padding:13px 14px;margin:12px 0}.search input{border:0;outline:0;width:100%;background:transparent}
+.hero{background:var(--deep);color:white;border-radius:22px;padding:20px;margin:16px 0;position:relative;overflow:hidden}.hero:after{content:"";position:absolute;width:140px;height:140px;border:24px solid #ffffff12;border-radius:50%;right:-24px;top:-34px}.hero small{color:#c9e1d6}.hero h2{font-size:22px;line-height:1.35;margin:8px 0}.hero button{border:0;border-radius:12px;background:var(--lime);color:var(--deep);padding:11px 15px;font-weight:800;margin-top:7px}
+.chips{display:flex;gap:8px;overflow:auto;padding:2px 0 8px;scrollbar-width:none}.chip{white-space:nowrap;border:1px solid var(--line);background:white;border-radius:30px;padding:9px 13px;color:var(--muted);font-size:12px}.chip.selected{background:var(--soft);border-color:#b7d6c9;color:var(--green);font-weight:800}
+.sectionhead{display:flex;justify-content:space-between;align-items:center}.sectionhead h2{margin:20px 0 12px}.link{border:0;background:none;color:var(--green);font-weight:700;font-size:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card{background:white;border:1px solid var(--line);border-radius:17px;overflow:hidden;box-shadow:var(--shadow);cursor:pointer}.photo{height:125px;display:grid;place-items:center;font-size:48px;background:linear-gradient(145deg,#e6eee7,#f4eadc)}.photo.blue{background:linear-gradient(145deg,#e3edf0,#f3f1e9)}.photo.pink{background:linear-gradient(145deg,#f2e6e0,#eee9f6)}.photo.yellow{background:linear-gradient(145deg,#f3efd9,#e8eee0)}.cardbody{padding:11px}.tag{display:inline-block;border-radius:6px;padding:4px 7px;font-size:10px;font-weight:800;background:var(--soft);color:var(--green)}.tag.want{background:#f5f0dc;color:#87661c}.card h3{font-size:14px;margin:7px 0 6px;line-height:1.35}.meta{font-size:11px;color:var(--muted)}
+.bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,430px);height:76px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#ffffffed;backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:space-around;z-index:10}.tab{border:0;background:none;color:#98a29d;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;min-width:54px}.tab b{font-size:21px;font-weight:500}.tab.active{color:var(--green);font-weight:800}.tab.add b{background:var(--green);color:white;border-radius:14px;width:44px;height:38px;line-height:38px;font-size:25px}
+.filters{display:flex;gap:8px;margin:10px 0}.filters select{border:1px solid var(--line);background:white;padding:10px;border-radius:11px;flex:1;font-size:12px}
+.list .card{display:flex;margin-bottom:10px;padding:9px;gap:12px}.list .photo{width:104px;height:100px;flex-shrink:0;border-radius:12px}.list .cardbody{padding:4px 2px}
+.field{margin:15px 0}.field label{display:block;font-size:13px;font-weight:800;margin-bottom:7px}.field input,.field textarea,.field select{width:100%;border:1px solid var(--line);border-radius:12px;padding:14px;background:white;outline-color:var(--green)}.field textarea{min-height:90px;resize:vertical}.hint{font-size:11px;color:var(--muted);margin-top:6px}
+.btn{width:100%;border:0;border-radius:14px;padding:15px;background:var(--green);color:white;font-weight:800;margin-top:12px}.btn.secondary{background:var(--soft);color:var(--green)}.detailhero{height:240px;border-radius:20px;display:grid;place-items:center;font-size:86px;background:linear-gradient(145deg,#e7eee8,#f2e8d9);margin:8px 0 18px}.detailtitle{font-size:24px;margin:10px 0}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.panel{background:white;border:1px solid var(--line);padding:15px;border-radius:15px;margin:12px 0}.avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font-size:20px}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#183f35;color:white;padding:12px 17px;border-radius:30px;font-size:12px;z-index:30;display:none;white-space:nowrap}
+.empty{padding:35px 10px;text-align:center;color:var(--muted)}.back{border:0;background:none;font-size:14px;color:var(--green);font-weight:800;padding:8px 0}
+@media(min-width:700px){body{padding:24px 0}.shell{border-radius:28px;overflow:hidden;min-height:850px}.bottom{bottom:24px;border-radius:0 0 28px 28px}.top{padding-top:22px}}
+</style></head>
+<body><div class="shell">
+<header class="top"><div class="brandline"><div class="logo">동네<span>잇다</span></div><button class="location" onclick="toast('동네 설정은 데모 화면입니다 · 역삼동')">📍 역삼동 ▾</button></div></header>
+<main>
+<section class="page active" id="home">
+<h1>우리 동네에서<br>함께 나누는 작은 기쁨</h1><p class="muted">필요한 이웃에게 건네고, 필요한 물건은 가까이에서 찾아요.</p>
+<div class="search"><span>⌕</span><input id="homeSearch" placeholder="어떤 물건을 찾고 있나요?" oninput="searchPosts(this.value)"></div>
+<div class="hero"><small>NEIGHBORHOOD SHARE</small><h2>안 쓰는 물건에<br>새로운 이웃을 연결해요</h2><button onclick="go('create')">나눔 글 작성하기 →</button></div>
+<div class="chips"><button class="chip selected" onclick="filterKind('all',this)">전체</button><button class="chip" onclick="filterKind('offer',this)">🎁 나눔</button><button class="chip" onclick="filterKind('swap',this)">🔁 교환</button><button class="chip" onclick="filterKind('want',this)">🙋 구해요</button></div>
+<div class="sectionhead"><h2>우리 동네 새 글</h2><button class="link" onclick="go('explore')">전체보기</button></div>
+<div class="grid" id="homeGrid"></div>
+<div class="panel"><div class="row"><b>♻️ 오늘의 동네 순환</b><span class="tag">함께 만드는 변화</span></div><p class="muted">물건의 쓰임을 이어가면 자원도, 이웃의 마음도 연결돼요.</p></div>
+</section>
+<section class="page" id="explore">
+<h1>동네 탐색</h1><p class="muted">가까운 이웃의 나눔과 교환을 찾아보세요.</p>
+<div class="search"><span>⌕</span><input id="exploreSearch" placeholder="물건 이름으로 검색" oninput="renderExplore()"></div>
+<div class="filters"><select id="kindFilter" onchange="renderExplore()"><option value="all">전체 유형</option><option value="offer">나눔</option><option value="swap">교환</option><option value="want">구해요</option></select><select id="distanceFilter" onchange="renderExplore()"><option value="2">2km 이내</option><option value="1">1km 이내</option><option value="5">5km 이내</option></select></div>
+<div class="chips"><button class="chip selected" onclick="categoryFilter('all',this)">전체</button><button class="chip" onclick="categoryFilter('생활',this)">생활</button><button class="chip" onclick="categoryFilter('가구',this)">가구</button><button class="chip" onclick="categoryFilter('도서',this)">도서</button><button class="chip" onclick="categoryFilter('육아',this)">육아</button></div>
+<div id="exploreList" class="list"></div>
+</section>
+<section class="page" id="create">
+<h1>이웃과 나눠요</h1><p class="muted">물건의 다음 주인을 만날 수 있도록 정보를 적어주세요.</p>
+<div class="field"><label>어떤 글을 작성할까요?</label><div class="chips"><button class="chip selected" id="typeOffer" onclick="setType('offer')">🎁 무료 나눔</button><button class="chip" id="typeSwap" onclick="setType('swap')">🔁 물물 교환</button><button class="chip" id="typeWant" onclick="setType('want')">🙋 구해요</button></div></div>
+<form id="postForm" onsubmit="submitPost(event)">
+<div class="field"><label for="postTitle">제목 *</label><input id="postTitle" required maxlength="80" placeholder="예: 깨끗한 원목 책장 나눔해요"></div>
+<div class="field"><label for="postCategory">카테고리 *</label><select id="postCategory" required><option value="">선택해주세요</option><option>생활</option><option>가구</option><option>도서</option><option>육아</option><option>디지털</option><option>기타</option></select></div>
+<div class="field"><label for="postDesc">상세 설명</label><textarea id="postDesc" maxlength="1000" placeholder="상태, 크기, 전달 방법 등을 알려주세요."></textarea></div>
+<div class="field" id="exchangeField" style="display:none"><label for="exchangeWant">교환 희망 물품</label><input id="exchangeWant" placeholder="예: 작은 화분 또는 책"></div>
+<div class="field"><label for="postDong">동네 *</label><input id="postDong" value="역삼동" required></div>
+<div class="field"><label>사진 첨부 (프로토타입)</label><input type="file" accept="image/*" multiple><div class="hint">실제 업로드·저장은 연결되지 않은 데모입니다.</div></div>
+<div class="panel"><b>🔒 안전한 위치 공개</b><p class="muted">게시글에는 동 이름과 대략적인 거리만 표시됩니다. 정확한 집 주소나 좌표는 공개하지 않습니다.</p></div>
+<div class="panel"><b>게시 전 안전 안내</b><p class="muted">의약품·주류·담배·무기·동물·상품권·현금 등 제한 품목은 등록할 수 없습니다. 자동 점검은 완전하지 않아 운영 검수가 필요할 수 있습니다.</p></div>
+<button class="btn" type="submit">게시글 미리보기</button></form>
+</section>
+<section class="page" id="chat">
+<h1>문의함</h1><p class="muted">관심 있는 게시글에 문의를 남겨보세요.</p>
+<div class="panel"><div class="row"><div class="avatar">💬</div><div style="flex:1"><b>이웃과의 문의</b><p class="muted">채팅 기능은 향후 서버 연동이 필요한 제안 기능입니다.</p></div><span class="tag">준비 중</span></div></div>
+<div class="empty">아직 문의 내역이 없어요.<br><button class="btn secondary" onclick="go('explore')">동네 글 둘러보기</button></div>
+</section>
+<section class="page" id="mypage">
+<h1>마이페이지</h1><div class="panel row"><div class="avatar">🙂</div><div style="flex:1"><b>동네 이웃</b><p class="muted">역삼동 · 동네 인증 데모</p></div><span class="tag">이웃</span></div>
+<h2>나의 활동</h2><div class="panel row" onclick="showMyPosts()"><span>📝 내 게시글</span><b>›</b></div><div class="panel row" onclick="showFavorites()"><span>♡ 찜한 게시글</span><b>›</b></div><div class="panel row" onclick="toast('신뢰·후기 기능은 후속 개발 항목입니다.')"><span>⭐ 받은 후기</span><b>›</b></div>
+<h2>설정</h2><div class="panel row" onclick="toast('동네 인증은 실제 인증 API 연결이 필요합니다.')"><span>📍 동네 및 거리 설정</span><b>›</b></div><div class="panel row" onclick="toast('알림 설정 데모입니다.')"><span>🔔 알림 설정</span><b>›</b></div><div class="panel row" onclick="toast('안전 정책 및 개인정보 처리 안내')"><span>🛡️ 안전 정책</span><b>›</b></div>
+</section>
+<section class="page" id="detail"><button class="back" onclick="go(previousPage)">← 돌아가기</button><div id="detailContent"></div></section>
+</main>
+<nav class="bottom">
+<button class="tab active" data-tab="home" onclick="go('home')"><b>⌂</b>홈</button>
+<button class="tab" data-tab="explore" onclick="go('explore')"><b>⌕</b>탐색</button>
+<button class="tab add" data-tab="create" onclick="go('create')"><b>＋</b>등록</button>
+<button class="tab" data-tab="chat" onclick="go('chat')"><b>♡</b>문의</button>
+<button class="tab" data-tab="mypage" onclick="go('mypage')"><b>☻</b>마이</button>
+</nav><div class="toast" id="toast"></div>
+</div>
+<script>
+const posts=[
+{id:'p1',kind:'offer',title:'상태 좋은 원목 협탁 나눔해요',category:'가구',dong:'역삼동',km:0.8,emoji:'🪑',tone:'',desc:'이사 준비하면서 정리합니다. 생활 기스 조금 있지만 튼튼하고 깨끗해요. 직접 가져가실 수 있는 분께 드려요.',time:'10분 전',owner:'따뜻한 이웃'},
+{id:'p2',kind:'swap',title:'읽기 좋은 에세이 책 교환해요',category:'도서',dong:'역삼동',km:1.2,emoji:'📚',tone:'blue',desc:'깨끗하게 읽은 에세이입니다. 다른 책과 교환하고 싶어요.',time:'35분 전',owner:'책 읽는 하루'},
+{id:'p3',kind:'want',title:'작은 화분 몇 개 구해요',category:'생활',dong:'역삼동',km:1.5,emoji:'🪴',tone:'yellow',desc:'햇빛 잘 드는 베란다에서 키우려고 해요. 작은 화분 나눔 가능하신 분 계실까요?',time:'1시간 전',owner:'초록초록'},
+{id:'p4',kind:'offer',title:'어린이 그림책 세트 나눔',category:'육아',dong:'도곡동',km:1.8,emoji:'🧸',tone:'pink',desc:'아이와 함께 읽던 그림책입니다. 낙서 없이 깨끗합니다.',time:'2시간 전',owner:'두 아이 엄마'},
+{id:'p5',kind:'offer',title:'주방 수납 바구니 드려요',category:'생활',dong:'역삼동',km:0.6,emoji:'🧺',tone:'yellow',desc:'사용감 적은 수납 바구니입니다.',time:'3시간 전',owner:'정리하는 날'},
+{id:'p6',kind:'swap',title:'작은 스탠드 조명 교환 원해요',category:'생활',dong:'개포동',km:2.0,emoji:'💡',tone:'blue',desc:'작동 잘 되는 조명입니다. 머그컵이나 작은 소품과 교환 희망해요.',time:'어제',owner:'밤의 독서'}
+];
+let currentType='offer',currentCategory='all',currentKind='all',favorites=new Set(),previousPage='home',activePage='home';
+function label(k){return k==='offer'?'무료 나눔':k==='want'?'구해요':'교환'}
+function go(id){if(id==='detail')return;previousPage=activePage;activePage=id;document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===id));window.scrollTo({top:0,behavior:'smooth'});if(id==='explore')renderExplore()}
+function toast(msg){let t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',2300)}
+function card(p){return `<article class="card" onclick="openDetail('${p.id}')"><div class="photo ${p.tone}">${p.emoji}</div><div class="cardbody"><span class="tag ${p.kind==='want'?'want':''}">${label(p.kind)}</span><h3>${p.title}</h3><div class="meta">${p.dong} · ${p.km}km · ${p.time}</div></div></article>`}
+function renderHome(){document.getElementById('homeGrid').innerHTML=posts.slice(0,4).map(card).join('')}
+function renderExplore(){let q=(document.getElementById('exploreSearch')?.value||'').toLowerCase(),k=document.getElementById('kindFilter')?.value||'all',dist=+(document.getElementById('distanceFilter')?.value||2);let arr=posts.filter(p=>(k==='all'||p.kind===k)&&(currentCategory==='all'||p.category===currentCategory)&&p.km<=dist&&p.title.toLowerCase().includes(q));document.getElementById('exploreList').innerHTML=arr.length?arr.map(card).join(''):'<div class="empty">조건에 맞는 게시글이 없어요.<br>필터를 바꿔 다시 찾아보세요.</div>'}
+function searchPosts(q){go('explore');document.getElementById('exploreSearch').value=q;renderExplore()}
+function filterKind(k,el){currentKind=k;document.querySelectorAll('#home .chip').forEach(x=>x.classList.remove('selected'));el.classList.add('selected');let arr=k==='all'?posts:posts.filter(p=>p.kind===k);document.getElementById('homeGrid').innerHTML=arr.slice(0,4).map(card).join('')}
+function categoryFilter(k,el){currentCategory=k;document.querySelectorAll('#explore .chip').forEach(x=>x.classList.remove('selected'));el.classList.add('selected');renderExplore()}
+function openDetail(id){let p=posts.find(x=>x.id===id);if(!p)return;previousPage=activePage;activePage='detail';document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='detail'));document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.getElementById('detailContent').innerHTML=`<div class="detailhero">${p.emoji}</div><span class="tag ${p.kind==='want'?'want':''}">${label(p.kind)}</span><h1 class="detailtitle">${p.title}</h1><div class="muted">${p.dong} · 약 ${p.km}km · ${p.time}</div><div class="panel row"><div class="avatar">🙂</div><div style="flex:1"><b>${p.owner}</b><div class="muted">동네 이웃 · 프로필 인증 기능 제안</div></div><span class="tag">이웃</span></div><h2>물건 소개</h2><p>${p.desc}</p><div class="panel"><b>📍 위치 안내</b><p class="muted">${p.dong} 근처 · 안전을 위해 정확한 위치는 공개하지 않아요.</p></div><div class="row"><button class="btn secondary" style="width:48%" onclick="toggleFav('${p.id}')">${favorites.has(p.id)?'♥ 찜 완료':'♡ 찜하기'}</button><button class="btn" style="width:48%" onclick="toast('문의·채팅은 서버 연동 후 제공됩니다.')">이웃에게 문의</button></div><button class="link" style="margin-top:18px" onclick="toast('신고 기능은 후속 개발 항목입니다.')">게시글 신고</button>`;window.scrollTo(0,0)}
+function toggleFav(id){favorites.has(id)?favorites.delete(id):favorites.add(id);toast(favorites.has(id)?'찜 목록에 저장했어요.':'찜을 해제했어요.');openDetail(id)}
+function setType(t){currentType=t;['offer','swap','want'].forEach(k=>document.getElementById('type'+k[0].toUpperCase()+k.slice(1)).classList.toggle('selected',k===t));document.getElementById('exchangeField').style.display=t==='swap'?'block':'none'}
+function submitPost(e){e.preventDefault();let title=document.getElementById('postTitle').value.trim(),category=document.getElementById('postCategory').value;if(!title||!category)return;let blocked=['의약품','처방약','주류','담배','무기','총기','칼날','동물','상품권','현금'];if(blocked.some(w=>title.includes(w))){toast('제한 품목 의심 단어가 있어 게시를 보류합니다.');return}let p={id:'p'+Date.now(),kind:currentType,title,category,dong:document.getElementById('postDong').value,km:0.5,emoji:'📦',tone:'',desc:document.getElementById('postDesc').value||'상세 설명이 없습니다.',time:'방금 전',owner:'나'};posts.unshift(p);toast('미리보기 게시글을 추가했어요. 실제 서버 게시가 아닙니다.');document.getElementById('postForm').reset();setType('offer');renderHome();openDetail(p.id)}
+function showMyPosts(){toast('데모 게시글만 표시됩니다.');go('home')}
+function showFavorites(){let arr=posts.filter(p=>favorites.has(p.id));toast(arr.length?`찜한 글 ${arr.length}개가 있어요.`:'아직 찜한 글이 없어요.');if(arr.length)openDetail(arr[0].id)}
+renderHome();renderExplore();
+</script></body></html>
