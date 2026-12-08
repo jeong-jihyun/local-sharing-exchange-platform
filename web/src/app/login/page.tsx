@@ -20,7 +20,7 @@ function authError(msg: string) {
 
 export default function Login() {
   const router = useRouter();
-  const { session, profile, authReady, dongId, saveProfile } = useStore();
+  const { session, profile, authReady, dongId, saveProfile, signOut } = useStore();
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -77,7 +77,10 @@ export default function Login() {
     return (
       <div className="auth-wrap">
         <TopBar title="이웃 프로필 만들기" back={false} />
-        <p className="meta" style={{ marginBottom: 4 }}>{session.user.email} 로 로그인했어요</p>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+          <p className="meta" style={{ margin: 0 }}>{session.user.email} 로 로그인했어요</p>
+          <button type="button" className="link-more" onClick={async () => { await signOut(); setStep("email"); setCode(""); setErr(""); }}>다른 이메일로 로그인</button>
+        </div>
         <label className="field">
           <span className="label">닉네임</span>
           <input className="input" value={nick} onChange={(e) => setNick(e.target.value)} maxLength={12} placeholder="예) 초록이웃" autoComplete="nickname" aria-invalid={!!err} />
