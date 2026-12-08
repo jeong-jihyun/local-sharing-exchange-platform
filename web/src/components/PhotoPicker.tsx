@@ -8,6 +8,7 @@
  */
 import { useEffect, useRef, useState, type ClipboardEvent as ReactClipboardEvent, type DragEvent } from "react";
 import { Icon } from "./Icon";
+import { PhotoCropper } from "./PhotoCropper";
 
 export const MAX_PHOTOS = 5;
 
@@ -39,6 +40,7 @@ export function PhotoPicker({ photos, onChange }: { photos: string[]; onChange: 
   const [msg, setMsg] = useState<{ text: string; warn: boolean } | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [pasteBox, setPasteBox] = useState(false);
+  const [cropIdx, setCropIdx] = useState<number | null>(null);
   const remaining = MAX_PHOTOS - photos.length;
 
   const photosRef = useRef(photos);
@@ -119,7 +121,7 @@ export function PhotoPicker({ photos, onChange }: { photos: string[]; onChange: 
         <p className="meta" role="status" style={{ justifyContent: "center", padding: "12px 0" }}>사진 줄이는 중… {busy.done} / {busy.total}</p>
       ) : (
         <div className="photo-actions">
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => pickRef.current?.click()} disabled={remaining <= 0}><Icon name="plus" size={18} />사진 선택</button>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => pickRef.current?.click()} disabled={remaining <= 0}><Icon name="plus" size={18} />선택</button>
           <button type="button" className="btn btn-secondary btn-sm" onClick={pasteFromClipboard} disabled={remaining <= 0}><Icon name="copy" size={18} />붙여넣기</button>
           <button type="button" className="btn btn-secondary btn-sm only-touch" onClick={() => cameraRef.current?.click()} disabled={remaining <= 0}><Icon name="camera" size={18} />촬영</button>
         </div>
@@ -132,7 +134,7 @@ export function PhotoPicker({ photos, onChange }: { photos: string[]; onChange: 
       <p className="meta dz-caption">
         <span className="only-pointer">캡처 후 Ctrl+V 또는 여기로 끌어다 놓기 · </span>
         <span className="only-touch">사진을 “복사”한 뒤 붙여넣기 · </span>
-        {photos.length}/{MAX_PHOTOS}장 · 첫 사진이 대표 · 자동으로 줄여서 저장
+        {photos.length}/{MAX_PHOTOS}장 · 첫 사진이 대표 · 사진마다 자르기 가능
       </p>
       {msg && <p className={msg.warn ? "err" : "meta"} role="status">{msg.text}</p>}
 
@@ -144,10 +146,15 @@ export function PhotoPicker({ photos, onChange }: { photos: string[]; onChange: 
               <img src={src} alt={`첨부 사진 ${i + 1}`} />
               {i === 0 ? <span className="photo-cover">대표</span>
                 : <button type="button" className="photo-tocover" onClick={() => move(i)} aria-label={`사진 ${i + 1}을 대표로`}>대표로</button>}
+              <button type="button" className="photo-crop" onClick={() => setCropIdx(i)} aria-label={`사진 ${i + 1} 자르기`}><Icon name="crop" size={14} />자르기</button>
               <button type="button" className="photo-del" onClick={() => remove(i)} aria-label={`사진 ${i + 1} 삭제`}><Icon name="close" size={14} /></button>
             </li>
           ))}
         </ul>
+      )}
+      {cropIdx !== null && photos[cropIdx] && (
+        <PhotoCropper src={photos[cropIdx]} onCancel={() => setCropIdx(null)}
+          onDone={(url) => { onChange(photos.map((p, j) => (j === cropIdx ? url : p))); setCropIdx(null); }} />
       )}
       <input ref={pickRef} type="file" accept="image/*" multiple hidden onChange={(e) => { void handleFiles(e.target.files); e.target.value = ""; }} />
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { void handleFiles(e.target.files); e.target.value = ""; }} />
