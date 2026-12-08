@@ -10,3 +10,12 @@ describe("GPS → 가까운 동", () => {
     expect(JSON.stringify(r)).not.toContain("37.500622");
   });
 });
+
+import { nearbyDongs } from "../src/lib/geo";
+describe("가까운 동네 후보", () => {
+  it("정자역 근처 후보 3개, 가까운 순, 첫째는 정자동", () => {
+    const n = nearbyDongs(37.367, 127.1083);
+    expect(n.length).toBe(3); expect(n[0].dong.name).toBe("정자동");
+    expect(n[0].km).toBeLessThanOrEqual(n[1].km);
+  });
+});

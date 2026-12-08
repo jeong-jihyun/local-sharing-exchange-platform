@@ -10,8 +10,14 @@ export function nearestDong(lat: number, lon: number): { dong: Dong; km: number 
   return { dong: best, km: bestKm };
 }
 
+// 가까운 순으로 n개 (거리는 동 중심 기준, 소수 첫째 자리)
+export function nearbyDongs(lat: number, lon: number, n = 3) {
+  return DONGS.map((d) => ({ dong: d, km: Math.round(km({ lat, lon }, d) * 10) / 10 }))
+    .sort((a, b) => a.km - b.km).slice(0, n);
+}
+
 export type GpsResult =
-  | { ok: true; dong: Dong; km: number }
+  | { ok: true; dong: Dong; km: number; near: { dong: Dong; km: number }[] }
   | { ok: false; reason: "denied" | "unavailable" | "timeout" | "unsupported" | "far"; dong?: Dong; km?: number };
 
 export function locateDong(): Promise<GpsResult> {
@@ -20,7 +26,8 @@ export function locateDong(): Promise<GpsResult> {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const r = nearestDong(pos.coords.latitude, pos.coords.longitude);
-        resolve(r.km <= SERVICE_RADIUS_KM ? { ok: true, ...r } : { ok: false, reason: "far", ...r });
+        const near = nearbyDongs(pos.coords.latitude, pos.coords.longitude).filter((x) => x.km <= SERVICE_RADIUS_KM);
+        resolve(r.km <= SERVICE_RADIUS_KM ? { ok: true, ...r, near } : { ok: false, reason: "far", ...r });
       },
       (err) => resolve({ ok: false, reason: err.code === 1 ? "denied" : err.code === 3 ? "timeout" : "unavailable" }),
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },

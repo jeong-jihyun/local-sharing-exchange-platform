@@ -153,7 +153,7 @@ export function DongPicker() {
           {err && <p className="err" role="alert">{err}</p>}
           <DongSelect value={dongId} onPick={async (id, by) => {
             const e = await saveProfile({ dongId: id, setBy: by });
-            if (e) setErr(e); else if (by === "manual") setOpen(false);
+            if (e) setErr(e); else setOpen(false);
           }} />
         </Sheet>
       )}
