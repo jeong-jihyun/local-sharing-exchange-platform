@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { PhotoPicker } from "@/components/PhotoPicker";
+import { applyWatermark, watermarkText } from "@/lib/watermark";
 import { Icon } from "@/components/Icon";
 import { TopBar } from "@/components/ui";
 import { CATEGORIES, dongOf, type CategoryId, type Kind } from "@/lib/data";
@@ -9,7 +10,8 @@ import { check } from "@/lib/engine";
 import { useStore } from "@/lib/store";
 
 export default function NewPost() {
-  const { dongId, addPost } = useStore();
+  const { dongId, addPost, profile } = useStore();
+  const [saving, setSaving] = useState(false);
   const router = useRouter();
   const [kind, setKind] = useState<Kind>("share");
   const [title, setTitle] = useState("");
@@ -28,10 +30,14 @@ export default function NewPost() {
   };
   const firstErr = Object.entries(errs).find(([, v]) => v)?.[0];
 
-  function submit() {
+  async function submit() {
     setTried(true);
     if (firstErr) { document.getElementById(`f-${firstErr}`)?.focus(); return; }
-    const p = addPost({ kind, title: title.trim(), desc: desc.trim(), category: category as CategoryId, dongId, photos, exchangeWant: kind === "exchange" ? exchangeWant.trim() : undefined });
+    setSaving(true);
+    let marked = photos;
+    try { marked = await Promise.all(photos.map((p) => applyWatermark(p, profile?.nickname))); } catch { /* 워터마크 실패 시 원본 */ }
+    setSaving(false);
+    const p = addPost({ kind, title: title.trim(), desc: desc.trim(), category: category as CategoryId, dongId, photos: marked, exchangeWant: kind === "exchange" ? exchangeWant.trim() : undefined });
     router.replace(`/posts/${p.id}`);
   }
 
@@ -49,6 +55,7 @@ export default function NewPost() {
       <div className="field">
         <span className="label">사진</span>
         <PhotoPicker photos={photos} onChange={setPhotos} />
+        {photos.length > 0 && <span className="hint">올릴 때 사진 오른쪽 아래에 「{watermarkText(profile?.nickname)}」 표시가 들어가요</span>}
       </div>
 
       <label className="field">
@@ -96,7 +103,7 @@ export default function NewPost() {
       )}
 
       <div className="sticky-submit">
-        <button className="btn btn-primary btn-block" onClick={submit}>{warn.length ? "검수 요청하고 올리기" : "게시글 올리기"}</button>
+        <button className="btn btn-primary btn-block" onClick={submit} disabled={saving}>{saving ? "사진 정리 중…" : warn.length ? "검수 요청하고 올리기" : "게시글 올리기"}</button>
       </div>
     </>
   );

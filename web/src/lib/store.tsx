@@ -109,12 +109,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const addPost: Store["addPost"] = useCallback((p) => {
     const reasons = check({ title: p.title, desc: p.desc, dong: dongOf(p.dongId).name });
     const post: Post = {
-      ...p, id: "m" + Date.now().toString(36), posted: today, author: "나", likes: 0, views: 0, requests: 0, mine: true,
+      ...p, id: "m" + Date.now().toString(36), posted: today, author: profile?.nickname ?? "나", likes: 0, views: 0, requests: 0, mine: true,
       status: reasons.length ? "review" : "open", review: reasons,
     };
     setMine((m) => [post, ...m]);
     return post;
-  }, [today]);
+  }, [today, profile]);
 
   const distanceTo = useCallback((p: Post) => km(dong, dongOf(p.dongId)), [dong]);
 
