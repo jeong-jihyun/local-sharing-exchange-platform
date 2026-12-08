@@ -244,5 +244,5 @@ img { max-width: 100%; display: block; }
 /* 로그인 */
 .auth-wrap { max-width: 480px; margin: 0 auto; }
 .auth-hero { display: grid; justify-items: start; gap: 10px; margin: 8px 0 8px; }
-.code-input { font-size: 22px; letter-spacing: 6px; text-align: center; font-weight: 700; }
+.code-input { font-size: 22px; letter-spacing: 4px; text-align: center; font-weight: 700; }
 .link-more:disabled { opacity: .5; cursor: default; }

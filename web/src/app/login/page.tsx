@@ -9,6 +9,7 @@ import { useStore } from "@/lib/store";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const RESEND_SEC = 60;
+const OTP_LEN = 8; // 이 Supabase 프로젝트의 인증번호 길이(대시보드 설정값)
 
 function authError(msg: string) {
   if (/rate limit|too many|security purposes/i.test(msg)) return "요청이 너무 많아요. 1분쯤 뒤에 다시 시도해 주세요.";
@@ -49,11 +50,11 @@ export default function Login() {
     setTimeout(() => codeRef.current?.focus(), 50);
   }
 
-  async function verify() {
+  async function verify(c = code) {
     setErr("");
-    if (!/^\d{6,10}$/.test(code)) { setErr("메일로 받은 숫자 인증번호를 입력해 주세요"); return; }
+    if (!/^\d{6,10}$/.test(c)) { setErr(`메일로 받은 숫자 ${OTP_LEN}자리를 입력해 주세요`); return; }
     setBusy(true);
-    const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code, type: "email" });
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: c, type: "email" });
     setBusy(false);
     if (error) setErr(authError(error.message));
   }
@@ -115,7 +116,7 @@ export default function Login() {
           <label className="field">
             <span className="label">인증번호</span>
             <input ref={codeRef} className="input code-input" inputMode="numeric" autoComplete="one-time-code" value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 10))} placeholder="숫자 6자리" aria-invalid={!!err} />
+              onChange={(e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 10); setCode(v); if (v.length === OTP_LEN && !busy) verify(v); }} placeholder={`숫자 ${OTP_LEN}자리`} aria-invalid={!!err} />
           </label>
           {err && <p className="err" role="alert" style={{ marginTop: 8 }}>{err}</p>}
           <button className="btn btn-primary btn-block" style={{ marginTop: 16 }} disabled={busy}>{busy ? "확인 중…" : "확인"}</button>
