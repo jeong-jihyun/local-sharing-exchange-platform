@@ -1,17 +1,21 @@
 "use client";
 // 1단계: 기기(localStorage)에 찜·내 글·동네를 저장. 2단계부터 Supabase로 옮긴다.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { SAMPLE_POSTS, dongOf, todaySeoul, type Post } from "./data";
+import { SAMPLE_POSTS, dongOf, registerDong, todaySeoul, type Dong, type Post } from "./data";
 import { check, isExpired, km } from "./engine";
 import { supabase, supabaseReady } from "./supabase";
 import type { Session } from "@supabase/supabase-js";
 
-export type Profile = { id: string; nickname: string; dong_id: string; dong_set_by: "gps" | "manual" };
+export type Profile = { id: string; nickname: string; dong_id: string; dong_set_by: "gps" | "manual"; dong_name: string | null; dong_area: string | null; dong_lat: number | null; dong_lon: number | null };
+const PROFILE_COLS = "id,nickname,dong_id,dong_set_by,dong_name,dong_area,dong_lat,dong_lon";
+function profileDong(p: Profile): Dong | null {
+  return p.dong_name && p.dong_area && p.dong_lat != null && p.dong_lon != null ? { id: p.dong_id, name: p.dong_name, gu: p.dong_area, lat: Number(p.dong_lat), lon: Number(p.dong_lon) } : null;
+}
 
 type Store = {
   ready: boolean;
   dongId: string;
-  setDongId: (id: string) => void;
+  setDong: (d: Dong) => void;
   posts: Post[];
   favs: Set<string>;
   toggleFav: (id: string) => void;
@@ -21,20 +25,22 @@ type Store = {
   session: Session | null;
   profile: Profile | null;
   authReady: boolean;
-  saveProfile: (p: { nickname?: string; dongId: string; setBy: "gps" | "manual" }) => Promise<string | null>;
+  saveProfile: (p: { nickname?: string; dong: Dong; setBy: "gps" | "manual" }) => Promise<string | null>;
   signOut: () => Promise<void>;
 };
 
 const Ctx = createContext<Store | null>(null);
 const KEY = "nanum.v1";
 
-function safeLoad(): { dongId?: string; favs?: string[]; mine?: Post[] } {
+function safeLoad(): { dongId?: string; dong?: Dong; favs?: string[]; mine?: Post[] } {
   try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; }
 }
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
-  const [dongId, setDongIdState] = useState("yeoksam");
+  const [dong, setDongState] = useState<Dong>(dongOf("yeoksam"));
+  const dongId = dong.id;
+  const setDong = useCallback((d: Dong) => { registerDong(d); setDongState(d); }, []);
   const [favs, setFavs] = useState<Set<string>>(new Set());
   const [mine, setMine] = useState<Post[]>([]);
   const today = todaySeoul();
@@ -50,44 +56,46 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (!alive) return;
       setSession(s);
       if (!s) { setProfile(null); setAuthReady(true); return; }
-      const { data } = await supabase.from("nanum_profiles").select("id,nickname,dong_id,dong_set_by").eq("id", s.user.id).maybeSingle();
+      const { data } = await supabase.from("nanum_profiles").select(PROFILE_COLS).eq("id", s.user.id).maybeSingle();
       if (!alive) return;
       setProfile(data as Profile | null);
-      if (data?.dong_id) setDongIdState(data.dong_id);
+      const pd = data ? profileDong(data as Profile) : null;
+      if (pd) setDong(pd); else if (data?.dong_id) setDong(dongOf(data.dong_id));
       setAuthReady(true);
     };
     supabase.auth.getSession().then(({ data }) => load(data.session));
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => { setTimeout(() => load(s), 0); });
     return () => { alive = false; sub.subscription.unsubscribe(); };
-  }, []);
+  }, [setDong]);
 
-  const saveProfile: Store["saveProfile"] = useCallback(async ({ nickname, dongId: d, setBy }) => {
-    setDongIdState(d);
+  const saveProfile: Store["saveProfile"] = useCallback(async ({ nickname, dong: d, setBy }) => {
+    setDong(d);
     if (!session) return null; // 로그인 전에는 기기에만 저장
-    const row = { id: session.user.id, dong_id: d, dong_set_by: setBy, dong_set_at: new Date().toISOString(), ...(nickname ? { nickname } : {}) };
+    if (!profile && !nickname) return null; // 프로필을 만들기 전이면 기기에만 두고, 프로필 만들 때 함께 저장
+    const row = { id: session.user.id, dong_id: d.id, dong_name: d.name, dong_area: d.gu, dong_lat: d.lat, dong_lon: d.lon, dong_set_by: setBy, dong_set_at: new Date().toISOString(), ...(nickname ? { nickname } : {}) };
     const q = profile
       ? supabase.from("nanum_profiles").update(row).eq("id", session.user.id)
       : supabase.from("nanum_profiles").insert({ ...row, nickname: nickname ?? "" });
-    const { data, error } = await q.select("id,nickname,dong_id,dong_set_by").single();
+    const { data, error } = await q.select(PROFILE_COLS).single();
     if (error) return error.code === "23505" ? "이미 쓰고 있는 닉네임이에요" : error.code === "23514" ? "닉네임은 2~12자로 써 주세요" : "저장하지 못했어요. 잠시 뒤 다시 해 주세요";
     setProfile(data as Profile);
     return null;
-  }, [session, profile]);
+  }, [session, profile, setDong]);
 
   const signOut = useCallback(async () => { await supabase.auth.signOut(); setProfile(null); }, []);
 
   useEffect(() => {
     const s = safeLoad();
-    if (s.dongId) setDongIdState(s.dongId);
+    if (s.dong?.id) setDong(s.dong); else if (s.dongId) setDong(dongOf(s.dongId));
     if (s.favs) setFavs(new Set(s.favs));
     if (s.mine) setMine(s.mine);
     setReady(true);
-  }, []);
+  }, [setDong]);
 
   useEffect(() => {
     if (!ready) return;
-    try { localStorage.setItem(KEY, JSON.stringify({ dongId, favs: [...favs], mine })); } catch { /* 저장 공간 부족 등 */ }
-  }, [ready, dongId, favs, mine]);
+    try { localStorage.setItem(KEY, JSON.stringify({ dong, favs: [...favs], mine })); } catch { /* 저장 공간 부족 등 */ }
+  }, [ready, dong, favs, mine]);
 
   const posts = useMemo(() => {
     const all = [...mine, ...SAMPLE_POSTS];
@@ -108,9 +116,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return post;
   }, [today]);
 
-  const distanceTo = useCallback((p: Post) => km(dongOf(dongId), dongOf(p.dongId)), [dongId]);
+  const distanceTo = useCallback((p: Post) => km(dong, dongOf(p.dongId)), [dong]);
 
-  const value = { ready, dongId, setDongId: setDongIdState, posts, favs, toggleFav, addPost, distanceTo, today, session, profile, authReady, saveProfile, signOut };
+  const value = { ready, dongId, setDong, posts, favs, toggleFav, addPost, distanceTo, today, session, profile, authReady, saveProfile, signOut };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

@@ -138,7 +138,7 @@ export function Empty({ icon, title, desc, action }: { icon: string; title: stri
 }
 
 export function DongPicker() {
-  const { dongId, saveProfile, session } = useStore();
+  const { dongId, saveProfile, session, profile } = useStore();
   const [open, setOpen] = useState(false);
   const [err, setErr] = useState("");
   const d = dongOf(dongId);
@@ -149,10 +149,11 @@ export function DongPicker() {
       </button>
       {open && (
         <Sheet title="내 동네 설정" onClose={() => setOpen(false)}>
-          {!session && <p className="meta" style={{ marginBottom: 10 }}>로그인하지 않으면 이 기기에만 저장돼요.</p>}
+          {(!session || !profile) && <p className="meta" style={{ marginBottom: 10 }}>{!session ? "로그인하지 않으면 이 기기에만 저장돼요." : "프로필을 만들 때 함께 저장돼요."}</p>}
           {err && <p className="err" role="alert">{err}</p>}
-          <DongSelect value={dongId} onPick={async (id, by) => {
-            const e = await saveProfile({ dongId: id, setBy: by });
+          <DongSelect value={dongId} onPick={async (d, by) => {
+            setErr("");
+            const e = await saveProfile({ dong: d, setBy: by });
             if (e) setErr(e); else setOpen(false);
           }} />
         </Sheet>

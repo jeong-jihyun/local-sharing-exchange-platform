@@ -32,7 +32,10 @@ export const DONGS: Dong[] = [
   { id: "seohyeon", name: "서현동", gu: "성남 분당구", lat: 37.38, lon: 127.14 },
   { id: "baekhyeon", name: "백현동", gu: "성남 분당구", lat: 37.39, lon: 127.11 },
 ];
-export const dongOf = (id: string) => DONGS.find((d) => d.id === id) ?? DONGS[0];
+// 전국 행정동에서 고른 동네도 이름·좌표를 알 수 있게 등록해 둔다
+const EXTRA = new Map<string, Dong>();
+export function registerDong(d: Dong) { if (!DONGS.some((x) => x.id === d.id)) EXTRA.set(d.id, d); }
+export const dongOf = (id: string) => DONGS.find((d) => d.id === id) ?? EXTRA.get(id) ?? DONGS[0];
 
 export type Post = {
   id: string;

@@ -2,6 +2,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/Art";
+import { Icon } from "@/components/Icon";
+import { dongOf } from "@/lib/data";
 import { DongSelect } from "@/components/DongSelect";
 import { TopBar } from "@/components/ui";
 import { supabase, supabaseReady } from "@/lib/supabase";
@@ -31,12 +33,12 @@ export default function Login() {
 
   // 프로필 만들기 상태
   const [nick, setNick] = useState("");
-  const [pickDong, setPickDong] = useState(dongId);
+  const [pickDong, setPickDong] = useState(dongOf(dongId));
   const [pickBy, setPickBy] = useState<"gps" | "manual">("manual");
 
   useEffect(() => { if (left <= 0) return; const t = setTimeout(() => setLeft(left - 1), 1000); return () => clearTimeout(t); }, [left]);
   useEffect(() => { if (authReady && session && profile) router.replace("/me"); }, [authReady, session, profile, router]);
-  useEffect(() => { setPickDong(dongId); }, [dongId]);
+  useEffect(() => { setPickDong(dongOf(dongId)); }, [dongId]);
 
   async function send() {
     setErr("");
@@ -64,7 +66,7 @@ export default function Login() {
     const n = nick.trim();
     if (n.length < 2 || n.length > 12) { setErr("닉네임은 2~12자로 써 주세요"); return; }
     setBusy(true);
-    const e = await saveProfile({ nickname: n, dongId: pickDong, setBy: pickBy });
+    const e = await saveProfile({ nickname: n, dong: pickDong, setBy: pickBy });
     setBusy(false);
     if (e) setErr(e); else router.replace("/");
   }
@@ -88,7 +90,8 @@ export default function Login() {
         </label>
         <div className="field">
           <span className="label">내 동네</span>
-          <DongSelect value={pickDong} onPick={(id, by) => { setPickDong(id); setPickBy(by); }} />
+          <p className="notice" style={{ marginBottom: 10 }}><Icon name="pin" size={18} /> 고른 동네: <b>{pickDong.gu} {pickDong.name}</b></p>
+          <DongSelect value={pickDong.id} onPick={(d, by) => { setPickDong(d); setPickBy(by); }} />
         </div>
         {err && <p className="err" role="alert" style={{ marginTop: 12 }}>{err}</p>}
         <div className="sticky-submit"><button className="btn btn-primary btn-block" onClick={finish} disabled={busy}>{busy ? "저장 중…" : "시작하기"}</button></div>
