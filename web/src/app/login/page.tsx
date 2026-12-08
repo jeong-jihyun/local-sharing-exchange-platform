@@ -101,7 +101,7 @@ export default function Login() {
         <p className="meta">비밀번호 없이 이메일 인증번호로 시작해요</p>
       </div>
       {step === "email" ? (
-        <form onSubmit={(e) => { e.preventDefault(); send(); }}>
+        <form noValidate onSubmit={(e) => { e.preventDefault(); send(); }}>
           <label className="field">
             <span className="label">이메일</span>
             <input className="input" type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" aria-invalid={!!err} />
