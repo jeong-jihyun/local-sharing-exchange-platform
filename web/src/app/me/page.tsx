@@ -7,7 +7,7 @@ import { Chips, DongPicker, Empty, PostCard, TopBar } from "@/components/ui";
 import { useStore } from "@/lib/store";
 
 export default function Me() {
-  const { posts, favs } = useStore();
+  const { posts, favs, session, profile, signOut, authReady } = useStore();
   const [tab, setTab] = useState<"mine" | "fav">("mine");
   const mine = posts.filter((p) => p.mine);
   const favList = posts.filter((p) => favs.has(p.id));
@@ -18,9 +18,15 @@ export default function Me() {
     <>
       <TopBar title="마이" back={false} />
       <div className="card profile">
-        <Avatar name="이웃님" size={52} />
-        <span style={{ flex: 1 }}><b>이웃님</b><DongPicker /></span>
+        <Avatar name={profile?.nickname ?? "이웃님"} size={52} />
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <b>{profile?.nickname ?? "이웃님"}</b>
+          {profile && <span className="badge st-reserved" style={{ marginLeft: 6 }}>{profile.dong_set_by === "gps" ? "위치로 설정" : "직접 선택"}</span>}
+          <DongPicker />
+        </span>
+        {authReady && !session && <Link href="/login" className="btn btn-primary btn-sm">로그인</Link>}
       </div>
+      {authReady && session && !profile && <Link href="/login" className="notice warn" style={{ marginTop: 12 }}>프로필(닉네임·동네)을 아직 만들지 않았어요. 눌러서 마저 만들기</Link>}
       <div className="stats" aria-label="나의 나눔 기록">
         <div className="card stat"><b>{mine.length}</b><span>올린 글</span></div>
         <div className="card stat"><b>{shared}</b><span>나눔 완료</span></div>
@@ -37,6 +43,7 @@ export default function Me() {
         <Link href="/matches" className="menu-row"><Icon name="swap" /><span className="grow">매칭 후보 보기</span><Icon name="next" size={18} /></Link>
         <div className="menu-row"><Icon name="bell" /><span className="grow">알림 설정</span><span className="meta">2단계</span></div>
         <div className="menu-row"><Icon name="shield" /><span className="grow">차단·신고 내역</span><span className="meta">7단계</span></div>
+        {session && <button className="menu-row" style={{ width: "100%", textAlign: "left" }} onClick={signOut}><Icon name="back" /><span className="grow">로그아웃</span><span className="meta">{session.user.email}</span></button>}
       </section>
     </>
   );

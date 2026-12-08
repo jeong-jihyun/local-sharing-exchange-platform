@@ -3,6 +3,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { SAMPLE_POSTS, dongOf, todaySeoul, type Post } from "./data";
 import { check, isExpired, km } from "./engine";
+import { supabase, supabaseReady } from "./supabase";
+import type { Session } from "@supabase/supabase-js";
+
+export type Profile = { id: string; nickname: string; dong_id: string; dong_set_by: "gps" | "manual" };
 
 type Store = {
   ready: boolean;
@@ -14,6 +18,11 @@ type Store = {
   addPost: (p: Omit<Post, "id" | "posted" | "status" | "likes" | "views" | "requests" | "author" | "mine">) => Post;
   distanceTo: (p: Post) => number;
   today: string;
+  session: Session | null;
+  profile: Profile | null;
+  authReady: boolean;
+  saveProfile: (p: { nickname?: string; dongId: string; setBy: "gps" | "manual" }) => Promise<string | null>;
+  signOut: () => Promise<void>;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -29,6 +38,43 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [favs, setFavs] = useState<Set<string>>(new Set());
   const [mine, setMine] = useState<Post[]>([]);
   const today = todaySeoul();
+  const [session, setSession] = useState<Session | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [authReady, setAuthReady] = useState(!supabaseReady);
+
+  // 로그인 상태와 프로필 불러오기
+  useEffect(() => {
+    if (!supabaseReady) return;
+    let alive = true;
+    const load = async (s: Session | null) => {
+      if (!alive) return;
+      setSession(s);
+      if (!s) { setProfile(null); setAuthReady(true); return; }
+      const { data } = await supabase.from("nanum_profiles").select("id,nickname,dong_id,dong_set_by").eq("id", s.user.id).maybeSingle();
+      if (!alive) return;
+      setProfile(data as Profile | null);
+      if (data?.dong_id) setDongIdState(data.dong_id);
+      setAuthReady(true);
+    };
+    supabase.auth.getSession().then(({ data }) => load(data.session));
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => { setTimeout(() => load(s), 0); });
+    return () => { alive = false; sub.subscription.unsubscribe(); };
+  }, []);
+
+  const saveProfile: Store["saveProfile"] = useCallback(async ({ nickname, dongId: d, setBy }) => {
+    setDongIdState(d);
+    if (!session) return null; // 로그인 전에는 기기에만 저장
+    const row = { id: session.user.id, dong_id: d, dong_set_by: setBy, dong_set_at: new Date().toISOString(), ...(nickname ? { nickname } : {}) };
+    const q = profile
+      ? supabase.from("nanum_profiles").update(row).eq("id", session.user.id)
+      : supabase.from("nanum_profiles").insert({ ...row, nickname: nickname ?? "" });
+    const { data, error } = await q.select("id,nickname,dong_id,dong_set_by").single();
+    if (error) return error.code === "23505" ? "이미 쓰고 있는 닉네임이에요" : error.code === "23514" ? "닉네임은 2~12자로 써 주세요" : "저장하지 못했어요. 잠시 뒤 다시 해 주세요";
+    setProfile(data as Profile);
+    return null;
+  }, [session, profile]);
+
+  const signOut = useCallback(async () => { await supabase.auth.signOut(); setProfile(null); }, []);
 
   useEffect(() => {
     const s = safeLoad();
@@ -64,7 +110,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const distanceTo = useCallback((p: Post) => km(dongOf(dongId), dongOf(p.dongId)), [dongId]);
 
-  const value = { ready, dongId, setDongId: setDongIdState, posts, favs, toggleFav, addPost, distanceTo, today };
+  const value = { ready, dongId, setDongId: setDongIdState, posts, favs, toggleFav, addPost, distanceTo, today, session, profile, authReady, saveProfile, signOut };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

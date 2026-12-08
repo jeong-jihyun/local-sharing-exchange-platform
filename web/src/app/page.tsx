@@ -15,7 +15,7 @@ const FILTERS: { id: F; name: string }[] = [
 ];
 
 export default function Home() {
-  const { posts, distanceTo, today } = useStore();
+  const { posts, distanceTo, today, profile } = useStore();
   const router = useRouter();
   const [f, setF] = useState<F>("all");
   const [q, setQ] = useState("");
@@ -31,7 +31,7 @@ export default function Home() {
     <>
       <div className="home-head">
         <div>
-          <h1 className="t-display">안녕하세요, 이웃님 👋</h1>
+          <h1 className="t-display">안녕하세요, {profile?.nickname ?? "이웃"}님 👋</h1>
           <DongPicker />
         </div>
         <Link href="/me" className="icon-btn" aria-label="알림"><Icon name="bell" /></Link>

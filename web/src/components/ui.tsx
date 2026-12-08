@@ -3,8 +3,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Illust, Logo } from "./Art";
+import { DongSelect } from "./DongSelect";
 import { Icon } from "./Icon";
-import { KIND_LABEL, STATUS_LABEL, categoryOf, dongOf, DONGS, type Post } from "@/lib/data";
+import { KIND_LABEL, STATUS_LABEL, categoryOf, dongOf, type Post } from "@/lib/data";
 import { fmtKm, timeAgo, useStore } from "@/lib/store";
 
 const TABS = [
@@ -137,8 +138,9 @@ export function Empty({ icon, title, desc, action }: { icon: string; title: stri
 }
 
 export function DongPicker() {
-  const { dongId, setDongId } = useStore();
+  const { dongId, saveProfile, session } = useStore();
   const [open, setOpen] = useState(false);
+  const [err, setErr] = useState("");
   const d = dongOf(dongId);
   return (
     <>
@@ -146,18 +148,13 @@ export function DongPicker() {
         <Icon name="pin" size={16} /> {d.gu} {d.name} <Icon name="down" size={16} />
       </button>
       {open && (
-        <Sheet title="내 동네 선택" onClose={() => setOpen(false)}>
-          <p className="meta" style={{ marginBottom: 12 }}>GPS로 찾기는 2단계에서 연결됩니다. 지금은 목록에서 골라 주세요.</p>
-          <ul className="list">
-            {DONGS.map((x) => (
-              <li key={x.id}>
-                <button className={`list-row${x.id === dongId ? " on" : ""}`} onClick={() => { setDongId(x.id); setOpen(false); }}>
-                  <span>{x.gu} <b>{x.name}</b></span>
-                  {x.id === dongId && <Icon name="check" size={18} />}
-                </button>
-              </li>
-            ))}
-          </ul>
+        <Sheet title="내 동네 설정" onClose={() => setOpen(false)}>
+          {!session && <p className="meta" style={{ marginBottom: 10 }}>로그인하지 않으면 이 기기에만 저장돼요.</p>}
+          {err && <p className="err" role="alert">{err}</p>}
+          <DongSelect value={dongId} onPick={async (id, by) => {
+            const e = await saveProfile({ dongId: id, setBy: by });
+            if (e) setErr(e); else if (by === "manual") setOpen(false);
+          }} />
         </Sheet>
       )}
     </>

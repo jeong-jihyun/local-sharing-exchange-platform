@@ -240,3 +240,9 @@ img { max-width: 100%; display: block; }
 .gallery-dots span { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.6); }
 .gallery-dots span.on { background: #fff; width: 16px; border-radius: 3px; }
 @media (min-width: 768px) { .gallery-track, .gallery-track .thumb { border-radius: var(--r-md); } }
+
+/* 로그인 */
+.auth-wrap { max-width: 480px; margin: 0 auto; }
+.auth-hero { display: grid; justify-items: start; gap: 10px; margin: 8px 0 8px; }
+.code-input { font-size: 22px; letter-spacing: 6px; text-align: center; font-weight: 700; }
+.link-more:disabled { opacity: .5; cursor: default; }

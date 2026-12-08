@@ -63,7 +63,7 @@ export function daysAgo(n: number) {
 }
 
 // public/samples 에 실제로 있는 사진만 등록 (없는 파일 요청 방지). 사진 받으면 숫자만 늘리면 됨.
-const SAMPLE_COUNT: Record<string, number> = { s1: 4, s2: 2 };
+const SAMPLE_COUNT: Record<string, number> = { s1: 4, s2: 2, s3: 4, s5: 2, s8: 2 };
 function samplePhotos(id: string) {
   const n = SAMPLE_COUNT[id] ?? 0;
   return n ? Array.from({ length: n }, (_, i) => `/samples/${id}${i ? `-${i + 1}` : ""}.jpg`) : undefined;
