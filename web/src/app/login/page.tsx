@@ -9,7 +9,7 @@ import { useStore } from "@/lib/store";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const RESEND_SEC = 60;
-const OTP_LEN = 8; // 이 Supabase 프로젝트의 인증번호 길이(대시보드 설정값)
+const OTP_LEN = 6; // 이 Supabase 프로젝트의 인증번호 길이(대시보드 설정값)
 
 function authError(msg: string) {
   if (/rate limit|too many|security purposes/i.test(msg)) return "요청이 너무 많아요. 1분쯤 뒤에 다시 시도해 주세요.";
