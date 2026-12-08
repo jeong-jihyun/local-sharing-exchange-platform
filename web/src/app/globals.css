@@ -148,7 +148,6 @@ img { max-width: 100%; display: block; }
 .photo-add { border: 1.5px dashed #c6d0cb; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-2); font-size: 12px; }
 .photo { position: relative; overflow: hidden; }
 .photo img { width: 100%; height: 100%; object-fit: cover; }
-.photo button { position: absolute; top: 2px; right: 2px; width: 28px; height: 28px; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; display: grid; place-items: center; }
 .sticky-submit { position: sticky; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 8px); margin-top: var(--s6); }
 
 /* 리스트·시트 */
@@ -246,3 +245,20 @@ img { max-width: 100%; display: block; }
 .auth-hero { display: grid; justify-items: start; gap: 10px; margin: 8px 0 8px; }
 .code-input { font-size: 22px; letter-spacing: 4px; text-align: center; font-weight: 700; }
 .link-more:disabled { opacity: .5; cursor: default; }
+
+/* 사진 넣기 */
+.dropzone { border: 1.5px dashed #c6d0cb; border-radius: var(--r-md); background: #fff; padding: var(--s3); }
+.dropzone.over { border-color: var(--brand); background: var(--brand-soft); }
+.photo-actions { display: flex; gap: var(--s2); flex-wrap: wrap; }
+.photo-actions .btn { flex: 1 1 0; min-width: 0; padding: 0 8px; white-space: nowrap; gap: 4px; }
+.dz-caption { margin-top: var(--s2) !important; display: block !important; }
+.paste-box { margin-top: var(--s2); min-height: 64px; border: 2px dashed var(--brand); border-radius: var(--r-sm); background: var(--brand-soft); padding: 12px; color: transparent; caret-color: transparent; }
+.paste-box:empty::before { content: "여기를 길게 눌러 '붙여넣기'"; color: var(--brand-dark); font-size: 14px; }
+.photo-grid { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: var(--s2); }
+.photo-grid .photo { width: auto; height: auto; aspect-ratio: 1; }
+.photo-cover, .photo-tocover { position: absolute; left: 4px; bottom: 4px; font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 6px; }
+.photo-cover { background: var(--brand); color: #fff; }
+.photo-tocover { background: rgba(255,255,255,.92); color: var(--brand-dark); min-height: 26px; }
+.photo-del { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; display: grid; place-items: center; }
+.only-touch { display: none; }
+@media (pointer: coarse) { .only-touch { display: inline-flex; } .only-pointer { display: none; } span.only-touch { display: inline; } }
