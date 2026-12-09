@@ -16,6 +16,11 @@ const TABS = [
   { href: "/me", label: "마이", icon: "user" },
 ];
 
+export function SaveErrorBar() {
+  const { saveError } = useStore();
+  return saveError ? <div className="save-error" role="alert"><Icon name="shield" size={18} />{saveError}</div> : null;
+}
+
 export function BottomNav() {
   const path = usePathname();
   return (

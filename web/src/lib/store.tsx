@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { SAMPLE_POSTS, dongOf, registerDong, todaySeoul, type Dong, type Post } from "./data";
 import { check, isExpired, km } from "./engine";
 import { supabase, supabaseReady } from "./supabase";
+import { get as idbGet, set as idbSet } from "idb-keyval";
 import type { Session } from "@supabase/supabase-js";
 
 export type Profile = { id: string; nickname: string; dong_id: string; dong_set_by: "gps" | "manual"; dong_name: string | null; dong_area: string | null; dong_lat: number | null; dong_lon: number | null };
@@ -22,6 +23,7 @@ type Store = {
   addPost: (p: Omit<Post, "id" | "posted" | "status" | "likes" | "views" | "requests" | "author" | "mine">) => Post;
   distanceTo: (p: Post) => number;
   today: string;
+  saveError: string;
   session: Session | null;
   profile: Profile | null;
   authReady: boolean;
@@ -31,6 +33,7 @@ type Store = {
 
 const Ctx = createContext<Store | null>(null);
 const KEY = "nanum.v1";
+const IDB_MINE = "nanum.mine"; // 내 글(사진 포함)은 용량이 큰 기기 저장소(IndexedDB)에 둔다
 
 function safeLoad(): { dongId?: string; dong?: Dong; favs?: string[]; mine?: Post[] } {
   try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; }
@@ -43,6 +46,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const setDong = useCallback((d: Dong) => { registerDong(d); setDongState(d); }, []);
   const [favs, setFavs] = useState<Set<string>>(new Set());
   const [mine, setMine] = useState<Post[]>([]);
+  const [saveError, setSaveError] = useState("");
   const today = todaySeoul();
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -88,14 +92,27 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const s = safeLoad();
     if (s.dong?.id) setDong(s.dong); else if (s.dongId) setDong(dongOf(s.dongId));
     if (s.favs) setFavs(new Set(s.favs));
-    if (s.mine) setMine(s.mine);
-    setReady(true);
+    (async () => {
+      let m: Post[] | undefined;
+      try { m = await idbGet<Post[]>(IDB_MINE); } catch { /* 사생활 보호 모드 등 */ }
+      if (!m && s.mine?.length) m = s.mine; // 예전 방식(localStorage)에 있던 글 옮기기
+      if (m) setMine(m);
+      try { await navigator.storage?.persist?.(); } catch { /* 지원 안 함 */ }
+      setReady(true);
+    })();
   }, [setDong]);
 
   useEffect(() => {
     if (!ready) return;
-    try { localStorage.setItem(KEY, JSON.stringify({ dong, favs: [...favs], mine })); } catch { /* 저장 공간 부족 등 */ }
-  }, [ready, dong, favs, mine]);
+    try { localStorage.setItem(KEY, JSON.stringify({ dong, favs: [...favs] })); } catch { /* 작은 값이라 거의 실패 안 함 */ }
+  }, [ready, dong, favs]);
+
+  useEffect(() => {
+    if (!ready) return;
+    idbSet(IDB_MINE, mine)
+      .then(() => setSaveError(""))
+      .catch(() => setSaveError("이 기기에 글을 저장하지 못했어요. 저장 공간이 부족하거나 사생활 보호 모드일 수 있어요. 사진 수를 줄여 다시 올려 주세요."));
+  }, [ready, mine]);
 
   const posts = useMemo(() => {
     const all = [...mine, ...SAMPLE_POSTS];
@@ -118,7 +135,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const distanceTo = useCallback((p: Post) => km(dong, dongOf(p.dongId)), [dong]);
 
-  const value = { ready, dongId, setDong, posts, favs, toggleFav, addPost, distanceTo, today, session, profile, authReady, saveProfile, signOut };
+  const value = { ready, dongId, setDong, posts, favs, toggleFav, addPost, distanceTo, today, saveError, session, profile, authReady, saveProfile, signOut };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
