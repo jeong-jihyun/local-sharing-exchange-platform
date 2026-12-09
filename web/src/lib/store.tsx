@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { SAMPLE_KM, SAMPLE_POSTS, dongOf, postDong, registerDong, todaySeoul, type Dong, type Post } from "./data";
 import { check, isExpired, km } from "./engine";
 import { supabase, supabaseReady } from "./supabase";
-import { createPost, fetchNearby } from "./posts";
+import { addView, createPost, deletePost, fetchFavIds, fetchNearby, setFavServer, updatePost } from "./posts";
 import { get as idbGet, set as idbSet } from "idb-keyval";
 import type { Session } from "@supabase/supabase-js";
 
@@ -24,6 +24,10 @@ type Store = {
   addPost: (p: Omit<Post, "id" | "posted" | "status" | "likes" | "views" | "requests" | "author" | "mine">) => Post;
   publishPost: (p: { kind: Post["kind"]; title: string; desc: string; category: Post["category"]; exchangeWant?: string; photos: string[] }, onProgress?: (d: number, t: number) => void) => Promise<Post>;
   serverState: "idle" | "loading" | "ok" | "error";
+  editPost: (id: string, fields: Parameters<typeof updatePost>[1]) => Promise<void>;
+  removePost: (p: Post) => Promise<void>;
+  viewPost: (p: Post) => void;
+  favError: string;
   refreshServer: () => void;
   distanceTo: (p: Post) => number;
   today: string;
@@ -139,8 +143,48 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return all.map((p) => (p.status !== "done" && isExpired(p, today) ? { ...p, status: "expired" as const } : p));
   }, [server, mine, today, dong]);
 
+  const [favError, setFavError] = useState("");
+  useEffect(() => { if (!favError) return; const t = setTimeout(() => setFavError(""), 3500); return () => clearTimeout(t); }, [favError]);
+  // 로그인하면 서버 찜 목록을 합친다(샘플·기기 글 찜은 기기에)
+  useEffect(() => {
+    if (!uid) return;
+    fetchFavIds(uid).then((ids) => setFavs((s) => new Set([...s, ...ids]))).catch(() => {});
+  }, [uid]);
+
   const toggleFav = useCallback((id: string) => {
-    setFavs((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+    const on = !favs.has(id);
+    setFavs((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n; });
+    const sp = server.find((p) => p.id === id);
+    if (!sp) return;
+    if (!uid) { setFavError("로그인하면 찜이 저장돼요"); return; }
+    setServer((list) => list.map((p) => (p.id === id ? { ...p, likes: Math.max(0, p.likes + (on ? 1 : -1)) } : p)));
+    setFavServer(uid, id, on).then(() => setFavError("")).catch(() => {
+      // 실패하면 되돌림
+      setFavs((s) => { const n = new Set(s); if (on) n.delete(id); else n.add(id); return n; });
+      setServer((list) => list.map((p) => (p.id === id ? { ...p, likes: Math.max(0, p.likes + (on ? -1 : 1)) } : p)));
+      setFavError("찜을 저장하지 못했어요. 다시 눌러 주세요");
+    });
+  }, [favs, server, uid]);
+
+  const editPost: Store["editPost"] = useCallback(async (id, fields) => {
+    const p = await updatePost(id, fields, uid);
+    setServer((list) => list.map((x) => (x.id === id ? { ...p } : x)));
+  }, [uid]);
+
+  const removePost: Store["removePost"] = useCallback(async (p) => {
+    if (p.server) { await deletePost(p); setServer((list) => list.filter((x) => x.id !== p.id)); }
+    else setMine((m) => m.filter((x) => x.id !== p.id));
+  }, []);
+
+  const viewPost = useCallback((p: Post) => {
+    if (!p.server || p.mine) return;
+    const k = "nanum.viewed";
+    try {
+      const seen: string[] = JSON.parse(sessionStorage.getItem(k) || "[]");
+      if (seen.includes(p.id)) return;
+      sessionStorage.setItem(k, JSON.stringify([...seen, p.id].slice(-200)));
+    } catch { /* 저장 안 되면 그냥 셈 */ }
+    addView(p.id).catch(() => {});
   }, []);
 
   const addPost: Store["addPost"] = useCallback((p) => {
@@ -162,7 +206,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const distanceTo = useCallback((p: Post) => p.demoKm ?? km(dong, postDong(p)), [dong]);
 
-  const value = { ready, dongId, setDong, posts, favs, toggleFav, addPost, publishPost, serverState, refreshServer, distanceTo, today, saveError, session, profile, authReady, saveProfile, signOut };
+  const value = { ready, dongId, setDong, posts, favs, toggleFav, addPost, publishPost, serverState, refreshServer, editPost, removePost, viewPost, favError, distanceTo, today, saveError, session, profile, authReady, saveProfile, signOut };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -178,4 +222,9 @@ export function timeAgo(posted: string, today: string) {
 }
 export function fmtKm(d: number) {
   return d < 0.5 ? "500m 이내" : `약 ${d < 10 ? d.toFixed(1) : Math.round(d)}km`;
+}
+
+// 서버 글은 찜 수에 내 찜이 이미 들어 있고, 샘플·기기 글은 내 찜을 더해 보여 준다
+export function likeCount(p: Post, fav: boolean) {
+  return p.server ? p.likes : p.likes + (fav ? 1 : 0);
 }

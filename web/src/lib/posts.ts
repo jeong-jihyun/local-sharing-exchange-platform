@@ -3,12 +3,12 @@ import type { Dong, Post, CategoryId, Kind, Status } from "./data";
 import { supabase } from "./supabase";
 
 const BUCKET = "nanum-photos";
-const COLS = "id,owner_id,kind,title,description,category,exchange_want,dong_id,dong_name,dong_area,dong_lat,dong_lon,photos,status,review_reasons,author_nickname,posted_on";
+const COLS = "id,owner_id,kind,title,description,category,exchange_want,dong_id,dong_name,dong_area,dong_lat,dong_lon,photos,status,review_reasons,author_nickname,posted_on,view_count,fav_count";
 
 type Row = {
   id: string; owner_id: string; kind: Kind; title: string; description: string; category: CategoryId; exchange_want: string | null;
   dong_id: string; dong_name: string; dong_area: string; dong_lat: number; dong_lon: number; photos: string[];
-  status: Status | "hidden"; review_reasons: string[]; author_nickname: string; posted_on: string;
+  status: Status | "hidden"; review_reasons: string[]; author_nickname: string; posted_on: string; view_count: number; fav_count: number;
 };
 
 const photoUrl = (path: string) => supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
@@ -18,7 +18,7 @@ export function rowToPost(r: Row, uid?: string): Post {
   return {
     id: r.id, kind: r.kind, title: r.title, desc: r.description, category: r.category, dongId: r.dong_id, dong,
     posted: r.posted_on, status: r.status === "hidden" ? "done" : r.status, exchangeWant: r.exchange_want ?? undefined,
-    author: r.author_nickname, likes: 0, views: 0, requests: 0, photos: r.photos.map(photoUrl),
+    author: r.author_nickname, likes: r.fav_count, views: r.view_count, requests: 0, photos: r.photos.map(photoUrl), photoPaths: r.photos,
     mine: !!uid && r.owner_id === uid, review: r.review_reasons, server: true,
   };
 }
@@ -65,4 +65,35 @@ export async function createPost(input: {
     if (paths.length) await supabase.storage.from(BUCKET).remove(paths); // 올리다 실패하면 사진도 지움
     throw e;
   }
+}
+
+// ── 찜·조회수·내 글 고치기 ──
+export async function fetchFavIds(uid: string): Promise<string[]> {
+  const { data, error } = await supabase.from("nanum_favorites").select("post_id").eq("user_id", uid).limit(500);
+  if (error) throw error;
+  return (data ?? []).map((r: { post_id: string }) => r.post_id);
+}
+
+export async function setFavServer(uid: string, postId: string, on: boolean) {
+  const q = on
+    ? supabase.from("nanum_favorites").insert({ user_id: uid, post_id: postId })
+    : supabase.from("nanum_favorites").delete().eq("user_id", uid).eq("post_id", postId);
+  const { error } = await q;
+  if (error && error.code !== "23505") throw error; // 이미 찜한 경우는 무시
+}
+
+export async function addView(postId: string) {
+  await supabase.rpc("nanum_view", { p_id: postId });
+}
+
+export async function updatePost(id: string, fields: Partial<{ status: Status; title: string; description: string; category: CategoryId; exchange_want: string | null }>, uid?: string): Promise<Post> {
+  const { data, error } = await supabase.from("nanum_posts").update(fields).eq("id", id).select(COLS).single();
+  if (error) throw error;
+  return rowToPost(data as Row, uid);
+}
+
+export async function deletePost(p: Post) {
+  const { error } = await supabase.from("nanum_posts").delete().eq("id", p.id);
+  if (error) throw error;
+  if (p.photoPaths?.length) await supabase.storage.from(BUCKET).remove(p.photoPaths);
 }

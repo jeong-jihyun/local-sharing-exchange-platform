@@ -6,7 +6,7 @@ import { Illust, Logo } from "./Art";
 import { DongSelect } from "./DongSelect";
 import { Icon } from "./Icon";
 import { KIND_LABEL, STATUS_LABEL, categoryOf, dongOf, postDong, type Post } from "@/lib/data";
-import { fmtKm, timeAgo, useStore } from "@/lib/store";
+import { fmtKm, likeCount, timeAgo, useStore } from "@/lib/store";
 
 const TABS = [
   { href: "/", label: "홈", icon: "home" },
@@ -17,8 +17,9 @@ const TABS = [
 ];
 
 export function SaveErrorBar() {
-  const { saveError } = useStore();
-  return saveError ? <div className="save-error" role="alert"><Icon name="shield" size={18} />{saveError}</div> : null;
+  const { saveError, favError } = useStore();
+  const m = saveError || favError;
+  return m ? <div className="save-error" role="alert"><Icon name="shield" size={18} />{m}</div> : null;
 }
 
 export function BottomNav() {
@@ -106,7 +107,7 @@ export function PostCard({ post }: { post: Post }) {
           <div className="badges"><KindBadge post={post} /><StatusBadge post={post} /></div>
           <h3 className="post-title">{post.title}</h3>
           <p className="meta">{postDong(post).name} · {fmtKm(distanceTo(post))} · {timeAgo(post.posted, today)}</p>
-          <p className="meta meta-sm"><Icon name="heart" size={14} /> {post.likes + (fav ? 1 : 0)}{post.kind !== "want" && <> · 신청 {post.requests}</>}</p>
+          <p className="meta meta-sm"><Icon name="heart" size={14} /> {likeCount(post, fav)}{post.kind !== "want" && <> · 신청 {post.requests}</>}</p>
         </div>
       </Link>
       <button className={`fav-btn${fav ? " on" : ""}`} onClick={() => toggleFav(post.id)} aria-pressed={fav} aria-label={fav ? "찜 해제" : "찜하기"}>

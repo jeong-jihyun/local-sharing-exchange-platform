@@ -1,18 +1,21 @@
 "use client";
 import Link from "next/link";
-import { use } from "react";
+import { use, useEffect } from "react";
+import { OwnerPanel } from "@/components/OwnerPanel";
 import { Icon } from "@/components/Icon";
 import { Avatar } from "@/components/Art";
 import { Empty, Gallery, KindBadge, StatusBadge, TopBar, useToast } from "@/components/ui";
 import { categoryOf, postDong, KIND_LABEL } from "@/lib/data";
 import { EXPIRE_DAYS, daysBetween } from "@/lib/engine";
-import { fmtKm, timeAgo, useStore } from "@/lib/store";
+import { fmtKm, likeCount, timeAgo, useStore } from "@/lib/store";
 
 export default function Detail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { posts, favs, toggleFav, distanceTo, today, ready } = useStore();
+  const { posts, favs, toggleFav, distanceTo, today, ready, viewPost } = useStore();
   const toast = useToast();
   const p = posts.find((x) => x.id === id);
+  const pid = p?.id;
+  useEffect(() => { if (p) viewPost(p); }, [pid]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!p) return ready ? (<><TopBar title="게시글" /><Empty icon="box" title="글을 찾을 수 없어요" desc="삭제되었거나 비공개된 글입니다" action={<Link className="btn btn-secondary btn-sm" href="/explore">둘러보기</Link>} /></>) : null;
 
   const fav = favs.has(p.id);
@@ -39,9 +42,10 @@ export default function Detail({ params }: { params: Promise<{ id: string }> }) 
           <ul className="info-list">
             <li><Icon name="pin" size={18} /> {postDong(p).gu} {postDong(p).name} · {fmtKm(distanceTo(p))}</li>
             <li><Icon name="clock" size={18} /> {timeAgo(p.posted, today)} 게시 · {left > 0 ? `${left}일 뒤 만료` : "만료됨"}</li>
-            <li><Icon name="eye" size={18} /> 조회 {p.views} · 찜 {p.likes + (fav ? 1 : 0)}{p.kind !== "want" && ` · 신청 ${p.requests}명`}</li>
+            <li><Icon name="eye" size={18} /> 조회 {p.views} · 찜 {likeCount(p, fav)}{p.kind !== "want" && ` · 신청 ${p.requests}명`}</li>
           </ul>
-          <div className="card profile">
+          {p.mine && <OwnerPanel post={p} />}
+          <div className="card profile" style={{ marginTop: 16 }}>
             <Avatar name={p.author} />
             <span style={{ flex: 1 }}><b>{p.author}</b><p className="meta">{postDong(p).name} 이웃 · 나눔 {(p.author.length * 3) % 11}회</p></span>
           </div>
