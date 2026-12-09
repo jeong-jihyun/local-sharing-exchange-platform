@@ -4,7 +4,7 @@ import { use } from "react";
 import { Icon } from "@/components/Icon";
 import { Avatar } from "@/components/Art";
 import { Empty, Gallery, KindBadge, StatusBadge, TopBar, useToast } from "@/components/ui";
-import { categoryOf, dongOf, KIND_LABEL } from "@/lib/data";
+import { categoryOf, postDong, KIND_LABEL } from "@/lib/data";
 import { EXPIRE_DAYS, daysBetween } from "@/lib/engine";
 import { fmtKm, timeAgo, useStore } from "@/lib/store";
 
@@ -37,13 +37,13 @@ export default function Detail({ params }: { params: Promise<{ id: string }> }) 
           <p style={{ whiteSpace: "pre-wrap", margin: "16px 0 0" }}>{p.desc || "설명이 없어요."}</p>
           {p.exchangeWant && <p className="notice" style={{ marginTop: 12 }}><Icon name="swap" size={18} /> 원하는 교환품: <b>{p.exchangeWant}</b></p>}
           <ul className="info-list">
-            <li><Icon name="pin" size={18} /> {dongOf(p.dongId).gu} {dongOf(p.dongId).name} · {fmtKm(distanceTo(p))}</li>
+            <li><Icon name="pin" size={18} /> {postDong(p).gu} {postDong(p).name} · {fmtKm(distanceTo(p))}</li>
             <li><Icon name="clock" size={18} /> {timeAgo(p.posted, today)} 게시 · {left > 0 ? `${left}일 뒤 만료` : "만료됨"}</li>
             <li><Icon name="eye" size={18} /> 조회 {p.views} · 찜 {p.likes + (fav ? 1 : 0)}{p.kind !== "want" && ` · 신청 ${p.requests}명`}</li>
           </ul>
           <div className="card profile">
             <Avatar name={p.author} />
-            <span style={{ flex: 1 }}><b>{p.author}</b><p className="meta">{dongOf(p.dongId).name} 이웃 · 나눔 {(p.author.length * 3) % 11}회</p></span>
+            <span style={{ flex: 1 }}><b>{p.author}</b><p className="meta">{postDong(p).name} 이웃 · 나눔 {(p.author.length * 3) % 11}회</p></span>
           </div>
           <p className="notice" style={{ marginTop: 12 }}><Icon name="shield" size={18} /> 정확한 주소는 공개되지 않아요. 만날 땐 공공장소를 이용해 주세요.</p>
           <div className="action-bar">

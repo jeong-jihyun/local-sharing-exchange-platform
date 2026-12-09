@@ -1,7 +1,7 @@
 "use client";
 // 1단계: 기기(localStorage)에 찜·내 글·동네를 저장. 2단계부터 Supabase로 옮긴다.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { SAMPLE_POSTS, dongOf, registerDong, todaySeoul, type Dong, type Post } from "./data";
+import { SAMPLE_KM, SAMPLE_POSTS, dongOf, postDong, registerDong, todaySeoul, type Dong, type Post } from "./data";
 import { check, isExpired, km } from "./engine";
 import { supabase, supabaseReady } from "./supabase";
 import { get as idbGet, set as idbSet } from "idb-keyval";
@@ -115,25 +115,26 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [ready, mine]);
 
   const posts = useMemo(() => {
-    const all = [...mine, ...SAMPLE_POSTS];
+    const samples = SAMPLE_POSTS.map((p) => ({ ...p, dongId: dong.id, dong, demoKm: SAMPLE_KM[p.id] ?? 1 }));
+    const all = [...mine, ...samples];
     return all.map((p) => (p.status !== "done" && isExpired(p, today) ? { ...p, status: "expired" as const } : p));
-  }, [mine, today]);
+  }, [mine, today, dong]);
 
   const toggleFav = useCallback((id: string) => {
     setFavs((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   }, []);
 
   const addPost: Store["addPost"] = useCallback((p) => {
-    const reasons = check({ title: p.title, desc: p.desc, dong: dongOf(p.dongId).name });
+    const reasons = check({ title: p.title, desc: p.desc, dong: dong.name });
     const post: Post = {
-      ...p, id: "m" + Date.now().toString(36), posted: today, author: profile?.nickname ?? "나", likes: 0, views: 0, requests: 0, mine: true,
+      ...p, dongId: dong.id, dong, id: "m" + Date.now().toString(36), posted: today, author: profile?.nickname ?? "나", likes: 0, views: 0, requests: 0, mine: true,
       status: reasons.length ? "review" : "open", review: reasons,
     };
     setMine((m) => [post, ...m]);
     return post;
-  }, [today, profile]);
+  }, [today, profile, dong]);
 
-  const distanceTo = useCallback((p: Post) => km(dong, dongOf(p.dongId)), [dong]);
+  const distanceTo = useCallback((p: Post) => p.demoKm ?? km(dong, postDong(p)), [dong]);
 
   const value = { ready, dongId, setDong, posts, favs, toggleFav, addPost, distanceTo, today, saveError, session, profile, authReady, saveProfile, signOut };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

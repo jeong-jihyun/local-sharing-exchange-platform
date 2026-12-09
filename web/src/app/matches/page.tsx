@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { Icon } from "@/components/Icon";
 import { Empty, KindBadge, TopBar } from "@/components/ui";
-import { dongOf } from "@/lib/data";
+import { postDong } from "@/lib/data";
 import { match } from "@/lib/engine";
 import { toEngine } from "@/lib/adapt";
 import { useStore } from "@/lib/store";
@@ -23,9 +23,9 @@ export default function Matches() {
           return (
             <article key={m.want} className="card match-card">
               <div className="match-pair">
-                <Link href={`/posts/${w.id}`} className="match-side"><KindBadge post={w} /><p className="post-title">{w.title}</p><p className="meta">{dongOf(w.dongId).name}</p></Link>
+                <Link href={`/posts/${w.id}`} className="match-side"><KindBadge post={w} /><p className="post-title">{w.title}</p><p className="meta">{postDong(w).name}</p></Link>
                 <span className="match-mid"><Icon name="swap" />{m.km}km</span>
-                <Link href={`/posts/${o.id}`} className="match-side"><KindBadge post={o} /><p className="post-title">{o.title}</p><p className="meta">{dongOf(o.dongId).name}</p></Link>
+                <Link href={`/posts/${o.id}`} className="match-side"><KindBadge post={o} /><p className="post-title">{o.title}</p><p className="meta">{postDong(o).name}</p></Link>
               </div>
               <div className="words"><span className="meta">겹친 낱말</span>{m.words.map((x) => <span className="word" key={x}>{x}</span>)}</div>
             </article>

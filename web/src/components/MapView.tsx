@@ -3,7 +3,7 @@
 import "leaflet/dist/leaflet.css";
 import { Circle, CircleMarker, MapContainer, TileLayer, Tooltip, useMap } from "react-leaflet";
 import { useEffect } from "react";
-import { DONGS, dongOf, type Post } from "@/lib/data";
+import { dongOf, postDong, type Dong, type Post } from "@/lib/data";
 
 function Fit({ lat, lon, radiusKm }: { lat: number; lon: number; radiusKm: number }) {
   const map = useMap();
@@ -18,8 +18,8 @@ export default function MapView({ posts, dongId, radiusKm, selected, onSelect }:
   posts: Post[]; dongId: string; radiusKm: number; selected: string | null; onSelect: (dongId: string | null) => void;
 }) {
   const me = dongOf(dongId);
-  const counts = new Map<string, number>();
-  posts.forEach((p) => counts.set(p.dongId, (counts.get(p.dongId) ?? 0) + 1));
+  const counts = new Map<string, { d: Dong; n: number }>();
+  posts.forEach((p) => { const d = postDong(p); const c = counts.get(d.id); counts.set(d.id, { d, n: (c?.n ?? 0) + 1 }); });
 
   return (
     <div className="map-box">
@@ -27,8 +27,7 @@ export default function MapView({ posts, dongId, radiusKm, selected, onSelect }:
         <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution='&copy; OpenStreetMap' />
         <Fit lat={me.lat} lon={me.lon} radiusKm={radiusKm} />
         <Circle center={[me.lat, me.lon]} radius={radiusKm * 1000} pathOptions={{ color: "#236B58", weight: 1.5, fillOpacity: 0.06 }} />
-        {DONGS.filter((d) => counts.get(d.id)).map((d) => {
-          const n = counts.get(d.id)!;
+        {[...counts.values()].map(({ d, n }) => {
           const on = selected === d.id;
           return (
             <CircleMarker key={d.id} center={[d.lat, d.lon]} radius={14 + Math.min(n, 6) * 2}

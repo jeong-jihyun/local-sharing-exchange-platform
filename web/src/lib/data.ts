@@ -55,7 +55,11 @@ export type Post = {
   samples?: string[]; // public/samples 사진 (없으면 아이콘)
   mine?: boolean;
   review?: string[];
+  dong?: Dong; // 올릴 때의 동네(이름·중심 좌표)
+  demoKm?: number; // 샘플 글: 내 동네에서의 보기용 거리
 };
+
+export const postDong = (p: Post) => p.dong ?? dongOf(p.dongId);
 
 export function todaySeoul(d = new Date()) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(d);
@@ -82,6 +86,9 @@ const S = (
   samples: samplePhotos(id),
   ...extra,
 });
+
+// 샘플 글은 어느 동네를 고르든 내 동네 주변 글로 보이게 한다(보기용 거리)
+export const SAMPLE_KM: Record<string, number> = { s1: 0.3, s2: 1.4, s3: 0.6, s4: 1.8, s5: 0.9, s6: 2.1, s7: 1.2, s8: 1.5, s9: 1.9, s10: 3.2, s11: 0.8, s12: 2.6, s13: 4.1, s14: 1.0 };
 
 export const SAMPLE_POSTS: Post[] = [
   S("s1", "share", "몬스테라 화분 나눔", "plants", "yeoksam", 0, "건강한 몬스테라 화분이에요. 새 주인에게 가면 좋겠어요 :)"),

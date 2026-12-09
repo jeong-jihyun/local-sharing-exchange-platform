@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Illust, Logo } from "./Art";
 import { DongSelect } from "./DongSelect";
 import { Icon } from "./Icon";
-import { KIND_LABEL, STATUS_LABEL, categoryOf, dongOf, type Post } from "@/lib/data";
+import { KIND_LABEL, STATUS_LABEL, categoryOf, dongOf, postDong, type Post } from "@/lib/data";
 import { fmtKm, timeAgo, useStore } from "@/lib/store";
 
 const TABS = [
@@ -105,7 +105,7 @@ export function PostCard({ post }: { post: Post }) {
         <div className="post-body">
           <div className="badges"><KindBadge post={post} /><StatusBadge post={post} /></div>
           <h3 className="post-title">{post.title}</h3>
-          <p className="meta">{dongOf(post.dongId).name} · {fmtKm(distanceTo(post))} · {timeAgo(post.posted, today)}</p>
+          <p className="meta">{postDong(post).name} · {fmtKm(distanceTo(post))} · {timeAgo(post.posted, today)}</p>
           <p className="meta meta-sm"><Icon name="heart" size={14} /> {post.likes + (fav ? 1 : 0)}{post.kind !== "want" && <> · 신청 {post.requests}</>}</p>
         </div>
       </Link>
