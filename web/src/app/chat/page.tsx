@@ -1,100 +1,53 @@
 "use client";
+// 채팅 탭: 내 상품 방 + 내가 문의한 방 바로가기(목록은 보조, 방은 상품 상세에서 들어가는 게 기본)
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { Avatar } from "@/components/Art";
+import { useEffect, useState } from "react";
 import { PushToggle } from "@/components/PushToggle";
-import { Chips, Empty, TopBar } from "@/components/ui";
-import { chatTime, fetchChats, isUnread, otherName, roleOf, type Chat } from "@/lib/chat";
+import { Empty, KindBadge, StatusBadge, Thumb, TopBar } from "@/components/ui";
+import { myRoomPostIds } from "@/lib/channel";
+import type { Post } from "@/lib/data";
 import { useStore } from "@/lib/store";
 
-type Tab = "all" | "mine" | "asked";
-
-export default function ChatList() {
+export default function Rooms() {
   const { session, authReady, posts } = useStore();
-  const [chats, setChats] = useState<Chat[] | null>(null);
-  const [err, setErr] = useState(false);
-  const [tab, setTab] = useState<Tab>("all");
   const uid = session?.user.id;
-
-  useEffect(() => {
-    if (!uid) return;
-    const load = () => fetchChats().then((c) => { setChats(c); setErr(false); }).catch(() => setErr(true));
-    load();
-    const t = setInterval(load, 15000);
-    return () => clearInterval(t);
-  }, [uid]);
-
-  const statusOf = (postId: string) => posts.find((p) => p.id === postId)?.status;
-  const myPosts = useMemo(() => {
-    const m = new Map<string, Chat[]>();
-    (chats ?? []).filter((c) => c.owner_id === uid).forEach((c) => m.set(c.post_id, [...(m.get(c.post_id) ?? []), c]));
-    return [...m.values()];
-  }, [chats, uid]);
-  const asked = (chats ?? []).filter((c) => c.requester_id === uid);
+  const [joined, setJoined] = useState<string[] | null>(null);
+  useEffect(() => { if (uid) myRoomPostIds(uid).then(setJoined).catch(() => setJoined([])); }, [uid]);
 
   if (authReady && !session) {
     return (<><TopBar title="채팅" back={false} />
-      <Empty icon="chat" title="로그인하면 채팅을 볼 수 있어요" action={<Link href="/login?next=/chat" className="btn btn-primary btn-sm">로그인하기</Link>} /></>);
+      <Empty icon="chat" title="로그인하면 내 방을 모아 볼 수 있어요" action={<Link href="/login?next=/chat" className="btn btn-primary btn-sm">로그인하기</Link>} /></>);
   }
-
-  const row = (c: Chat) => (
-    <li key={c.id}>
-      <Link href={`/chat/${c.id}`} className="chat-row">
-        <Avatar name={otherName(c, uid!)} size={46} />
+  const mine = posts.filter((p) => p.mine && p.server);
+  const asked = (joined ?? []).map((id) => posts.find((p) => p.id === id)).filter((p): p is Post => !!p && !p.mine);
+  const card = (p: Post, label: string) => (
+    <li key={p.id}>
+      <Link href={`/posts/${p.id}/channel`} className="chat-row">
+        <div style={{ width: 52, flex: "none" }}><Thumb post={p} ratio="1/1" /></div>
         <span className="chat-mid">
-          <span className="chat-top">
-            <span><span className={`role ${roleOf(c, uid!)}`}>{roleOf(c, uid!) === "give" ? "내 나눔" : c.chosen ? "받을 예정" : "문의중"}</span> <b>{otherName(c, uid!)}</b></span>
-            <span className="meta">{chatTime(c.last_at)}</span>
-          </span>
-          <span className="meta chat-sub">{c.post_title}</span>
-          <span className="chat-last">{c.last_message}</span>
+          <span className="chat-top"><b style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.title}</b><span className={`role ${label === "방장" ? "give" : "take"}`}>{label}</span></span>
+          <span className="badges"><KindBadge post={p} /><StatusBadge post={p} /></span>
+          {p.chosenNickname && <span className="meta">{p.chosenUserId === uid ? "내가 나눔 상대로 선택됨" : `${p.chosenNickname}님과 예약중`}</span>}
         </span>
-        {isUnread(c, uid!) && <span className="dot" aria-label="안 읽은 메시지" />}
       </Link>
     </li>
   );
-
   return (
     <>
       <TopBar title="채팅" back={false} />
       <PushToggle />
-      <Chips label="채팅 보기" value={tab} onChange={setTab} items={[
-        { id: "all", name: `대화 ${chats?.length ?? 0}` }, { id: "mine", name: `내 글 문의 ${myPosts.length}` }, { id: "asked", name: `내가 문의한 글 ${asked.length}` },
-      ]} />
-      {err && <p className="notice warn" style={{ marginTop: 10 }}>채팅 목록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>}
-      {chats === null && !err && <p className="meta" style={{ marginTop: 10 }}>불러오는 중…</p>}
-
-      {tab === "all" && chats && (chats.length
-        ? <ul className="list card" style={{ padding: "0 12px", marginTop: 10 }}>{chats.map(row)}</ul>
-        : <Empty icon="chat" title="아직 대화가 없어요" desc="마음에 드는 글에서 '채팅으로 문의하기'를 누르면 대화가 시작돼요. 내 글에 이웃이 문의해도 여기에 생겨요."
-            action={<Link href="/explore" className="btn btn-secondary btn-sm">문의할 글 찾기</Link>} />)}
-
-      {tab === "mine" && chats && (myPosts.length ? myPosts.map((list) => {
-        const chosen = list.find((c) => c.chosen);
-        return (
-          <section key={list[0].post_id} className="card" style={{ padding: "12px 14px", marginTop: 10 }}>
-            <Link href={`/posts/${list[0].post_id}`} className="chat-top"><b>{list[0].post_title}</b><span className="meta">{chosen ? `${chosen.requester_nickname}님과 예약중` : `대기 ${list.length}명`}</span></Link>
-            <ul className="list">{list.map(row)}</ul>
-          </section>
-        );
-      }) : <Empty icon="chat" title="내 글에 온 문의가 없어요" desc="이웃이 내 글에서 문의하면 글별로 대기자가 모여요." action={<Link href="/new" className="btn btn-secondary btn-sm">나눔 글 올리기</Link>} />)}
-
-      {tab === "asked" && chats && (asked.length ? (
-        <ul className="list card" style={{ padding: "0 12px", marginTop: 10 }}>
-          {asked.map((c) => {
-            const st = statusOf(c.post_id);
-            const label = c.chosen ? "선택됐어요" : st === "reserved" || st === "done" ? "다른 이웃에게 나눔" : "대기중";
-            return (
-              <li key={c.id}>
-                <Link href={`/chat/${c.id}`} className="chat-row">
-                  <span className="chat-mid"><span className="chat-top"><b>{c.post_title}</b><span className={`badge ${c.chosen ? "st-reserved" : label === "대기중" ? "kind-want" : "st-done"}`}>{label}</span></span>
-                    <span className="meta chat-sub">글쓴이 {c.owner_nickname} · {chatTime(c.last_at)}</span></span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      ) : <Empty icon="search" title="문의한 글이 없어요" action={<Link href="/explore" className="btn btn-secondary btn-sm">문의할 글 찾기</Link>} />)}
+      <p className="meta" style={{ marginBottom: 8 }}>상품마다 방이 있어요. 상품 상세에서 들어가거나, 여기서 바로 들어가요.</p>
+      <section className="section" style={{ marginTop: 8 }}>
+        <h2 className="t-heading">내 상품 방 {mine.length}</h2>
+        {mine.length ? <ul className="list card" style={{ padding: "0 12px", marginTop: 8 }}>{mine.map((p) => card(p, "방장"))}</ul>
+          : <p className="meta" style={{ marginTop: 6 }}>상품을 올리면 방이 자동으로 생겨요. <Link href="/new" style={{ color: "var(--brand)", fontWeight: 700 }}>올리기</Link></p>}
+      </section>
+      <section className="section">
+        <h2 className="t-heading">내가 문의한 방 {joined === null ? "" : asked.length}</h2>
+        {joined === null ? <p className="meta">불러오는 중…</p>
+          : asked.length ? <ul className="list card" style={{ padding: "0 12px", marginTop: 8 }}>{asked.map((p) => card(p, "문의"))}</ul>
+          : <p className="meta" style={{ marginTop: 6 }}>아직 문의한 방이 없어요. 마음에 드는 상품 상세에서 “방에 들어가 문의하기”를 눌러 보세요.</p>}
+      </section>
     </>
   );
 }

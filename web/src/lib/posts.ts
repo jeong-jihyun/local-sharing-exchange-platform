@@ -3,12 +3,12 @@ import type { Dong, Post, CategoryId, Kind, Status } from "./data";
 import { supabase } from "./supabase";
 
 const BUCKET = "nanum-photos";
-const COLS = "id,owner_id,kind,title,description,category,exchange_want,dong_id,dong_name,dong_area,dong_lat,dong_lon,photos,status,review_reasons,author_nickname,posted_on,view_count,fav_count,request_count";
+const COLS = "id,owner_id,kind,title,description,category,exchange_want,dong_id,dong_name,dong_area,dong_lat,dong_lon,photos,status,review_reasons,author_nickname,posted_on,view_count,fav_count,request_count,chosen_user_id,chosen_nickname";
 
 type Row = {
   id: string; owner_id: string; kind: Kind; title: string; description: string; category: CategoryId; exchange_want: string | null;
   dong_id: string; dong_name: string; dong_area: string; dong_lat: number; dong_lon: number; photos: string[];
-  status: Status | "hidden"; review_reasons: string[]; author_nickname: string; posted_on: string; view_count: number; fav_count: number; request_count: number;
+  status: Status | "hidden"; review_reasons: string[]; author_nickname: string; posted_on: string; view_count: number; fav_count: number; request_count: number; chosen_user_id: string | null; chosen_nickname: string | null;
 };
 
 const photoUrl = (path: string) => supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
@@ -18,7 +18,7 @@ export function rowToPost(r: Row, uid?: string): Post {
   return {
     id: r.id, kind: r.kind, title: r.title, desc: r.description, category: r.category, dongId: r.dong_id, dong,
     posted: r.posted_on, status: r.status === "hidden" ? "done" : r.status, exchangeWant: r.exchange_want ?? undefined,
-    author: r.author_nickname, likes: r.fav_count, views: r.view_count, requests: r.request_count, photos: r.photos.map(photoUrl), photoPaths: r.photos, ownerId: r.owner_id,
+    author: r.author_nickname, likes: r.fav_count, views: r.view_count, requests: r.request_count, photos: r.photos.map(photoUrl), photoPaths: r.photos, ownerId: r.owner_id, chosenUserId: r.chosen_user_id ?? undefined, chosenNickname: r.chosen_nickname ?? undefined,
     mine: !!uid && r.owner_id === uid, review: r.review_reasons, server: true,
   };
 }

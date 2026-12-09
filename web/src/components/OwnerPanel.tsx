@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Avatar } from "./Art";
-import { chooseChat, fetchChats, type Chat } from "@/lib/chat";
+import { fetchChannel } from "@/lib/channel";
 import { Icon } from "./Icon";
 import { Sheet } from "./ui";
 import { CATEGORIES, type CategoryId, type Post, type Status } from "@/lib/data";
@@ -15,10 +14,9 @@ const STEPS: { id: Status; name: string }[] = [
 ];
 
 export function OwnerPanel({ post }: { post: Post }) {
-  const { editPost, removePost, refreshServer } = useStore();
-  const [chats, setChats] = useState<Chat[] | null>(null);
-  const loadChats = () => fetchChats().then((c) => setChats(c.filter((x) => x.post_id === post.id))).catch(() => setChats([]));
-  useEffect(() => { if (post.server) void loadChats(); }, [post.id, post.server]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { editPost, removePost } = useStore();
+  const [asked, setAsked] = useState<number | null>(null);
+  useEffect(() => { if (post.server) fetchChannel(post.id).then((m) => setAsked(new Set(m.filter((x) => x.sender_id !== post.ownerId).map((x) => x.sender_id)).size)).catch(() => setAsked(0)); }, [post.id, post.server, post.ownerId]);
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -55,18 +53,8 @@ export function OwnerPanel({ post }: { post: Post }) {
       ) : <p className="meta" style={{ marginTop: 6 }}>이 기기에만 저장된 글이에요(로그인 전에 쓴 글).</p>}
       {post.server && (
         <div style={{ marginTop: 14 }} id="inquirers">
-          <p className="label" style={{ margin: "0 0 4px" }}>문의한 이웃(대기자) {chats?.length ?? 0}명</p>
-          {chats === null && <p className="meta">불러오는 중…</p>}
-          {chats && !chats.length && <p className="meta">아직 문의가 없어요. 이웃이 “채팅으로 문의하기”를 누르면 여기와 채팅 탭에 나와요.</p>}
-          {chats?.map((c) => (
-            <div key={c.id} className="req-row">
-              <Avatar name={c.requester_nickname} size={36} />
-              <Link href={`/chat/${c.id}`} style={{ flex: 1, minWidth: 0 }}><b>{c.requester_nickname}</b>
-                <span className="meta" style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.last_message}</span></Link>
-              {c.chosen ? <span className="badge st-reserved">나눔 상대</span>
-                : <button className="btn btn-secondary btn-sm" disabled={busy || post.status === "done" || inReview} onClick={() => run(async () => { await chooseChat(c.id); await loadChats(); refreshServer(); })}>선택</button>}
-            </div>
-          ))}
+          <p className="label" style={{ margin: "0 0 6px" }}>상품 방 · 문의한 이웃 {asked ?? "…"}명{post.chosenNickname && ` · ${post.chosenNickname}님과 예약중`}</p>
+          <Link href={`/posts/${post.id}/channel`} className="btn btn-primary btn-sm btn-block"><Icon name="chat" size={16} />내 상품 방 열기</Link>
         </div>
       )}
       <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
@@ -109,15 +97,15 @@ export function OwnerPanel({ post }: { post: Post }) {
   );
 }
 
-// 내 글 상세 맨 위 띠: 내 글임을 분명히 + 문의자 수
+// 내 글 상세 맨 위 띠: 내 글임을 분명히 + 문의한 이웃 수
 export function MyBand({ post }: { post: Post }) {
   const [n, setN] = useState<number | null>(null);
-  useEffect(() => { if (post.server) fetchChats().then((c) => setN(c.filter((x) => x.post_id === post.id).length)).catch(() => {}); }, [post.id, post.server]);
+  useEffect(() => { if (post.server) fetchChannel(post.id).then((m) => setN(new Set(m.filter((x) => x.sender_id !== post.ownerId).map((x) => x.sender_id)).size)).catch(() => {}); }, [post.id, post.server, post.ownerId]);
   return (
     <div className="my-band" role="note">
       <Icon name="user" size={18} /><b>내 글</b>
       <span className="meta" style={{ color: "inherit" }}>{post.server ? (n === null ? "" : `문의한 이웃 ${n}명`) : "이 기기에만 저장"}</span>
-      {post.server && <a href="#inquirers" className="my-band-go">대기자 보기</a>}
+      {post.server && <Link href={`/posts/${post.id}/channel`} className="my-band-go">방 열기</Link>}
     </div>
   );
 }
