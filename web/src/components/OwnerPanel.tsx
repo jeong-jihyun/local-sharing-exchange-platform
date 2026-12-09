@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar } from "./Art";
-import { fetchRequests, setRequestStatus, type Req } from "@/lib/posts";
+import { chooseChat, fetchChats, type Chat } from "@/lib/chat";
 import { Icon } from "./Icon";
 import { Sheet } from "./ui";
 import { CATEGORIES, type CategoryId, type Post, type Status } from "@/lib/data";
@@ -16,9 +16,9 @@ const STEPS: { id: Status; name: string }[] = [
 
 export function OwnerPanel({ post }: { post: Post }) {
   const { editPost, removePost, refreshServer } = useStore();
-  const [reqs, setReqs] = useState<Req[] | null>(null);
-  useEffect(() => { if (post.server) fetchRequests(post.id).then(setReqs).catch(() => setReqs([])); }, [post.id, post.server]);
-  const live = (reqs ?? []).filter((r) => r.status !== "cancelled");
+  const [chats, setChats] = useState<Chat[] | null>(null);
+  const loadChats = () => fetchChats().then((c) => setChats(c.filter((x) => x.post_id === post.id))).catch(() => setChats([]));
+  useEffect(() => { if (post.server) void loadChats(); }, [post.id, post.server]); // eslint-disable-line react-hooks/exhaustive-deps
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -54,25 +54,17 @@ export function OwnerPanel({ post }: { post: Post }) {
         </>
       ) : <p className="meta" style={{ marginTop: 6 }}>이 기기에만 저장된 글이에요(로그인 전에 쓴 글).</p>}
       {post.server && (
-        <div style={{ marginTop: 14 }}>
-          <p className="label" style={{ margin: "0 0 4px" }}>{post.kind === "want" ? "가지고 있다는 이웃" : "받고 싶어요 신청"} {live.length}명</p>
-          {reqs === null && <p className="meta">불러오는 중…</p>}
-          {reqs && !live.length && <p className="meta">아직 신청이 없어요. 신청이 오면 여기서 한 분을 골라요.</p>}
-          {live.map((r) => (
-            <div key={r.id} className="req-row">
-              <Avatar name={r.requester_nickname} size={36} />
-              <span style={{ flex: 1, minWidth: 0 }}><b>{r.requester_nickname}</b>
-                {r.message && <span className="meta" style={{ display: "block" }}>“{r.message}”</span>}</span>
-              {r.status === "chosen" ? <Link href="/chat" className="btn btn-primary btn-sm"><Icon name="chat" size={16} />채팅</Link>
-                : r.status === "declined" ? <span className="badge st-done">거절함</span>
-                : <span style={{ display: "flex", gap: 6 }}>
-                    <button className="btn btn-primary btn-sm" disabled={busy || post.status === "done" || inReview} onClick={() => run(async () => {
-                      const u = await setRequestStatus(r.id, "chosen"); setReqs((l) => (l ?? []).map((x) => (x.id === r.id ? u : x))); refreshServer();
-                    })}>선택</button>
-                    <button className="btn btn-secondary btn-sm" disabled={busy} onClick={() => run(async () => {
-                      const u = await setRequestStatus(r.id, "declined"); setReqs((l) => (l ?? []).map((x) => (x.id === r.id ? u : x))); refreshServer();
-                    })}>거절</button>
-                  </span>}
+        <div style={{ marginTop: 14 }} id="inquirers">
+          <p className="label" style={{ margin: "0 0 4px" }}>문의한 이웃(대기자) {chats?.length ?? 0}명</p>
+          {chats === null && <p className="meta">불러오는 중…</p>}
+          {chats && !chats.length && <p className="meta">아직 문의가 없어요. 이웃이 “채팅으로 문의하기”를 누르면 여기와 채팅 탭에 나와요.</p>}
+          {chats?.map((c) => (
+            <div key={c.id} className="req-row">
+              <Avatar name={c.requester_nickname} size={36} />
+              <Link href={`/chat/${c.id}`} style={{ flex: 1, minWidth: 0 }}><b>{c.requester_nickname}</b>
+                <span className="meta" style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.last_message}</span></Link>
+              {c.chosen ? <span className="badge st-reserved">나눔 상대</span>
+                : <button className="btn btn-secondary btn-sm" disabled={busy || post.status === "done" || inReview} onClick={() => run(async () => { await chooseChat(c.id); await loadChats(); refreshServer(); })}>선택</button>}
             </div>
           ))}
         </div>
@@ -114,5 +106,18 @@ export function OwnerPanel({ post }: { post: Post }) {
         </Sheet>
       )}
     </section>
+  );
+}
+
+// 내 글 상세 맨 위 띠: 내 글임을 분명히 + 문의자 수
+export function MyBand({ post }: { post: Post }) {
+  const [n, setN] = useState<number | null>(null);
+  useEffect(() => { if (post.server) fetchChats().then((c) => setN(c.filter((x) => x.post_id === post.id).length)).catch(() => {}); }, [post.id, post.server]);
+  return (
+    <div className="my-band" role="note">
+      <Icon name="user" size={18} /><b>내 글</b>
+      <span className="meta" style={{ color: "inherit" }}>{post.server ? (n === null ? "" : `문의한 이웃 ${n}명`) : "이 기기에만 저장"}</span>
+      {post.server && <a href="#inquirers" className="my-band-go">대기자 보기</a>}
+    </div>
   );
 }

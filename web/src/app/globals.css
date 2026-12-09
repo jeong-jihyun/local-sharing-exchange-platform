@@ -305,3 +305,8 @@ img { max-width: 100%; display: block; }
 .composer .input { flex: 1; height: 48px; }
 .composer .btn { width: 52px; height: 48px; padding: 0; }
 @media (min-width: 1024px) { .composer { left: 232px; } }
+.my-band { display: flex; align-items: center; gap: 8px; background: var(--brand-dark); color: #fff; border-radius: var(--r-sm); padding: 10px 14px; margin-bottom: 8px; font-size: 14px; }
+.my-band-go { margin-left: auto; color: var(--lime); font-weight: 700; min-height: 32px; display: inline-flex; align-items: center; }
+.role { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 6px; margin-right: 2px; vertical-align: 1px; }
+.role.give { background: var(--brand); color: #fff; }
+.role.take { background: #fff4e5; color: var(--warn); border: 1px solid #f2d3a8; }

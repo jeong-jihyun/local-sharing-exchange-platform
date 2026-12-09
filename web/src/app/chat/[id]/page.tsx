@@ -3,12 +3,14 @@ import Link from "next/link";
 import { use, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { Empty, TopBar } from "@/components/ui";
-import { chatTime, fetchChat, fetchMessages, markRead, otherName, sendMessage, subscribeMessages, type Chat, type Msg } from "@/lib/chat";
+import { chatTime, chooseChat, fetchChat, fetchMessages, markRead, otherName, roleOf, sendMessage, subscribeMessages, type Chat, type Msg } from "@/lib/chat";
+import { PushToggle } from "@/components/PushToggle";
 import { useStore } from "@/lib/store";
 
 export default function Room({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { session, authReady } = useStore();
+  const { session, authReady, refreshServer } = useStore();
+  const [choosing, setChoosing] = useState(false);
   const uid = session?.user.id;
   const [chat, setChat] = useState<Chat | null | undefined>(undefined);
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -51,7 +53,18 @@ export default function Room({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="room">
       <TopBar title={otherName(chat, uid)} />
-      <Link href={`/posts/${chat.post_id}`} className="room-post"><Icon name="box" size={18} /><span>{chat.post_title}</span><Icon name="next" size={16} /></Link>
+      <Link href={`/posts/${chat.post_id}`} className="room-post">
+        <span className={`role ${roleOf(chat, uid)}`}>{roleOf(chat, uid) === "give" ? "내 나눔" : chat.chosen ? "받을 예정" : "문의중"}</span>
+        <span>{chat.post_title}</span><Icon name="next" size={16} /></Link>
+      {roleOf(chat, uid) === "give" && (chat.chosen
+        ? <p className="notice" style={{ marginTop: 8 }}><Icon name="check" size={18} />{chat.requester_nickname}님을 나눔 상대로 선택했어요(예약중).</p>
+        : <button className="btn btn-secondary btn-block" style={{ marginTop: 8 }} disabled={choosing} onClick={async () => {
+            setChoosing(true);
+            try { await chooseChat(chat.id); setChat({ ...chat, chosen: true }); refreshServer(); } catch { setErr("선택하지 못했어요. 다시 눌러 주세요."); }
+            setChoosing(false);
+          }}>{choosing ? "선택 중…" : `${chat.requester_nickname}님을 나눔 상대로 선택`}</button>)}
+      {roleOf(chat, uid) === "take" && chat.chosen && <p className="notice" style={{ marginTop: 8 }}><Icon name="check" size={18} />나눔 상대로 선택됐어요! 만날 시간과 장소를 정해요.</p>}
+      <div style={{ marginTop: 8 }}><PushToggle /></div>
       <p className="notice" style={{ marginTop: 8 }}><Icon name="shield" size={18} />공공장소에서 만나요. 계좌번호·주민번호 같은 개인정보는 보내지 마세요.</p>
       <div className="msgs" aria-live="polite">
         {msgs.map((m) => (

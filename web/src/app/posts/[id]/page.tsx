@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
 import { use, useEffect } from "react";
-import { OwnerPanel } from "@/components/OwnerPanel";
-import { RequestBox } from "@/components/RequestBox";
+import { MyBand, OwnerPanel } from "@/components/OwnerPanel";
+import { InquiryBox } from "@/components/InquiryBox";
 import { Icon } from "@/components/Icon";
 import { Avatar } from "@/components/Art";
 import { Empty, Gallery, KindBadge, StatusBadge, TopBar, useToast } from "@/components/ui";
@@ -21,11 +21,11 @@ export default function Detail({ params }: { params: Promise<{ id: string }> }) 
 
   const fav = favs.has(p.id);
   const left = EXPIRE_DAYS - daysBetween(p.posted, today);
-  const closed = p.status === "done" || p.status === "expired";
 
   return (
     <>
       <TopBar title={KIND_LABEL[p.kind]} right={<button className="icon-btn" aria-label="신고하기" onClick={() => toast.show("신고는 7단계에서 연결됩니다")}><Icon name="flag" /></button>} />
+      {p.mine && <MyBand post={p} />}
       <div className="detail-layout">
         <div className="detail-hero"><Gallery post={p} /></div>
         <div className="detail-body">
@@ -47,13 +47,13 @@ export default function Detail({ params }: { params: Promise<{ id: string }> }) 
           {p.mine && <OwnerPanel post={p} />}
           <div className="card profile" style={{ marginTop: 16 }}>
             <Avatar name={p.author} />
-            <span style={{ flex: 1 }}><b>{p.author}</b><p className="meta">{postDong(p).name} 이웃 · 나눔 {(p.author.length * 3) % 11}회</p></span>
+            <span style={{ flex: 1 }}><b>{p.author}</b> <span className="badge st-reserved" style={{ marginLeft: 4 }}>{p.mine ? "나 · 글쓴이" : "글쓴이"}</span><p className="meta">{postDong(p).name} 이웃 · 나눔 {(p.author.length * 3) % 11}회</p></span>
           </div>
           <p className="notice" style={{ marginTop: 12 }}><Icon name="shield" size={18} /> 정확한 주소는 공개되지 않아요. 만날 땐 공공장소를 이용해 주세요.</p>
           <div className="action-bar">
             <button className={`action-fav${fav ? " on" : ""}`} onClick={() => toggleFav(p.id)} aria-pressed={fav} aria-label={fav ? "찜 해제" : "찜하기"}><Icon name="heart" /></button>
             {p.mine ? <span className="req-state">내가 쓴 글</span>
-              : <RequestBox post={p} closed={closed || p.status === "reserved"} onDemo={() => toast.show("샘플 글이라 신청할 수 없어요")} />}
+              : <InquiryBox post={p} onDemo={() => toast.show("샘플 글이라 문의할 수 없어요")} />}
           </div>
           <div style={{ height: 96 }} className="spacer-mobile" />
         </div>

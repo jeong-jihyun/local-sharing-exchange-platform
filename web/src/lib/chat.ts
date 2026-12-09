@@ -4,11 +4,11 @@ import { supabase } from "./supabase";
 export type Chat = {
   id: string; post_id: string; owner_id: string; requester_id: string; post_title: string;
   owner_nickname: string; requester_nickname: string; last_message: string; last_at: string;
-  owner_read_at: string; requester_read_at: string;
+  owner_read_at: string; requester_read_at: string; chosen: boolean;
 };
 export type Msg = { id: number; chat_id: string; sender_id: string; body: string; created_at: string };
 
-const CCOLS = "id,post_id,owner_id,requester_id,post_title,owner_nickname,requester_nickname,last_message,last_at,owner_read_at,requester_read_at";
+const CCOLS = "id,post_id,owner_id,requester_id,post_title,owner_nickname,requester_nickname,last_message,last_at,owner_read_at,requester_read_at,chosen";
 
 export async function fetchChats(): Promise<Chat[]> {
   const { data, error } = await supabase.from("nanum_chats").select(CCOLS).order("last_at", { ascending: false }).limit(100);
@@ -48,3 +48,16 @@ export function chatTime(iso: string) {
   const same = d.toDateString() === now.toDateString();
   return same ? d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" }) : d.toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" });
 }
+
+// 글 상세에서 '채팅으로 문의하기' → 방 만들기(이미 있으면 그 방)
+export async function startChat(postId: string): Promise<string> {
+  const { data, error } = await supabase.rpc("nanum_start_chat", { p_post: postId });
+  if (error) throw error;
+  return data as string;
+}
+// 글쓴이가 이 대화 상대를 나눔 상대로 선택(글은 예약중)
+export async function chooseChat(chatId: string) {
+  const { error } = await supabase.rpc("nanum_choose", { p_chat: chatId });
+  if (error) throw error;
+}
+export const roleOf = (c: Chat, uid: string) => (uid === c.owner_id ? "give" : "take");
