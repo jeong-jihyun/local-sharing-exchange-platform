@@ -59,6 +59,7 @@ export type Post = {
   demoKm?: number; // 샘플 글: 내 동네에서의 보기용 거리
   server?: boolean; // 서버에 저장된 글
   photoPaths?: string[]; // 서버 사진 경로(삭제용)
+  ownerId?: string; // 서버 글 작성자 id(채널 방장 표시)
 };
 
 export const postDong = (p: Post) => p.dong ?? dongOf(p.dongId);

@@ -52,8 +52,8 @@ export default function Detail({ params }: { params: Promise<{ id: string }> }) 
           <p className="notice" style={{ marginTop: 12 }}><Icon name="shield" size={18} /> 정확한 주소는 공개되지 않아요. 만날 땐 공공장소를 이용해 주세요.</p>
           <div className="action-bar">
             <button className={`action-fav${fav ? " on" : ""}`} onClick={() => toggleFav(p.id)} aria-pressed={fav} aria-label={fav ? "찜 해제" : "찜하기"}><Icon name="heart" /></button>
-            {p.mine ? <span className="req-state">내가 쓴 글</span>
-              : <InquiryBox post={p} onDemo={() => toast.show("샘플 글이라 문의할 수 없어요")} />}
+            {p.mine ? (p.server ? <Link className="btn btn-primary" href={`/posts/${p.id}/channel`}><Icon name="chat" size={18} />내 상품 채널 (방장)</Link> : <span className="req-state">내가 쓴 글</span>)
+              : <InquiryBox post={p} onDemo={() => toast.show("샘플 글에는 채널이 없어요")} />}
           </div>
           <div style={{ height: 96 }} className="spacer-mobile" />
         </div>

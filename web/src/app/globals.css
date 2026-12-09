@@ -310,3 +310,8 @@ img { max-width: 100%; display: block; }
 .role { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 6px; margin-right: 2px; vertical-align: 1px; }
 .role.give { background: var(--brand); color: #fff; }
 .role.take { background: #fff4e5; color: var(--warn); border: 1px solid #f2d3a8; }
+.ch-card { display: flex; gap: 12px; padding: 10px; align-items: center; }
+.ch-thumb { width: 64px; flex: none; }
+.ch-thumb .thumb { border-radius: 10px; aspect-ratio: 1 !important; }
+.ch-name { font-size: 12px; font-weight: 700; color: var(--text-2); display: inline-flex; align-items: center; min-height: 24px; }
+button.ch-name { color: var(--brand); }

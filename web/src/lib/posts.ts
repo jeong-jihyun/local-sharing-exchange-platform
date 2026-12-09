@@ -18,7 +18,7 @@ export function rowToPost(r: Row, uid?: string): Post {
   return {
     id: r.id, kind: r.kind, title: r.title, desc: r.description, category: r.category, dongId: r.dong_id, dong,
     posted: r.posted_on, status: r.status === "hidden" ? "done" : r.status, exchangeWant: r.exchange_want ?? undefined,
-    author: r.author_nickname, likes: r.fav_count, views: r.view_count, requests: r.request_count, photos: r.photos.map(photoUrl), photoPaths: r.photos,
+    author: r.author_nickname, likes: r.fav_count, views: r.view_count, requests: r.request_count, photos: r.photos.map(photoUrl), photoPaths: r.photos, ownerId: r.owner_id,
     mine: !!uid && r.owner_id === uid, review: r.review_reasons, server: true,
   };
 }
