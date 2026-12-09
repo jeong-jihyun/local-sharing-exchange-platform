@@ -35,7 +35,32 @@ export default function Room({ params }: { params: Promise<{ id: string }> }) {
     fetchChannel(id).then(setMsgs).catch(() => setMsgs([]));
     return subscribeChannel(id, (m) => setMsgs((l) => { const a = l ?? []; return a.some((x) => x.id === m.id) ? a.map((x) => (x.id === m.id ? m : x)) : [...a, m]; }));
   }, [id, p?.server, uid]);
-  useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [msgs?.length]);
+  // 대화방은 항상 맨 아래에 붙어 있게: 들어올 때·새 메시지·사진 로딩·키보드가 올라올 때.
+  // 위로 올려 지난 글을 읽는 중에는 끌어내리지 않고 "맨 아래로" 버튼을 보여 준다.
+  const loaded = msgs !== null, hasPost = !!p?.server;
+  const stick = useRef(true);
+  const roomRef = useRef<HTMLDivElement>(null);
+  const composerRef = useRef<HTMLFormElement | HTMLDivElement | null>(null);
+  const [away, setAway] = useState(false);
+  const toBottom = (smooth = false) => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: smooth ? "smooth" : "auto" });
+  useEffect(() => {
+    const onScroll = () => {
+      const gap = document.documentElement.scrollHeight - (window.scrollY + window.innerHeight);
+      stick.current = gap < 120; setAway(gap >= 120);
+    };
+    const follow = () => { if (stick.current) toBottom(); };
+    const ro = new ResizeObserver(() => {
+      const h = composerRef.current?.offsetHeight ?? 70;
+      roomRef.current?.style.setProperty("--composer-h", `${h}px`);
+      follow();
+    });
+    if (roomRef.current) ro.observe(roomRef.current);
+    if (composerRef.current) ro.observe(composerRef.current);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.visualViewport?.addEventListener("resize", follow);
+    return () => { ro.disconnect(); window.removeEventListener("scroll", onScroll); window.visualViewport?.removeEventListener("resize", follow); };
+  }, [loaded, hasPost]);
+  useEffect(() => { if (stick.current) requestAnimationFrame(() => toBottom()); }, [msgs]);
 
   if (!p) return ready ? <><TopBar title="상품 방" /><Empty icon="chat" title="글을 찾을 수 없어요" action={<Link href="/explore" className="btn btn-secondary btn-sm">둘러보기</Link>} /></> : null;
   if (!p.server) return <><TopBar title="상품 방" /><Empty icon="chat" title="샘플 글에는 방이 없어요" desc="이웃이 실제로 올린 글에서 방에 들어갈 수 있어요." /></>;
@@ -52,13 +77,13 @@ export default function Room({ params }: { params: Promise<{ id: string }> }) {
     try {
       if (editing) { upsert(await editChannel(editing.id, body)); setEditing(null); }
       else upsert(await sendChannel(id, uid, body, isHost ? replyTo?.sender_id ?? null : secret ? p!.ownerId ?? null : null));
-      setText("");
+      setText(""); stick.current = true; requestAnimationFrame(() => toBottom());
     } catch { setErr(editing ? "고치지 못했어요. 다시 해 주세요." : "보내지 못했어요. 인터넷 연결을 확인해 주세요."); }
     setBusy(false);
   }
 
   return (
-    <div className="room">
+    <div className="room" ref={roomRef}>
       <TopBar title="상품 방" />
       <Link href={`/posts/${p.id}`} className="card ch-card">
         <div className="ch-thumb"><Thumb post={p} ratio="1/1" /></div>
@@ -101,9 +126,10 @@ export default function Room({ params }: { params: Promise<{ id: string }> }) {
         })}
         <div ref={endRef} />
       </div>
+      {away && <button type="button" className="to-bottom" onClick={() => { stick.current = true; toBottom(true); }} aria-label="맨 아래로"><Icon name="next" size={18} /></button>}
       {err && <p className="err" role="alert">{err}</p>}
       {canWrite ? (
-        <form className="composer" style={{ flexWrap: "wrap" }} onSubmit={(e) => { e.preventDefault(); void send(); }}>
+        <form ref={composerRef as React.RefObject<HTMLFormElement>} className="composer" style={{ flexWrap: "wrap" }} onSubmit={(e) => { e.preventDefault(); void send(); }}>
           {editing && (
             <span className="reply-to" style={{ color: "var(--brand)" }}><Icon name="spark" size={14} />메시지 고치는 중
               <button type="button" onClick={() => { setEditing(null); setText(""); }} aria-label="고치기 취소"><Icon name="close" size={14} /></button></span>
@@ -122,7 +148,7 @@ export default function Room({ params }: { params: Promise<{ id: string }> }) {
           {phone && !isSecret && <span className="err" style={{ width: "100%" }}>전화번호는 일반글에 쓸 수 없어요. 🔒 비밀글로 보내 주세요.</span>}
         </form>
       ) : (
-        <div className="composer" style={{ justifyContent: "center" }}>
+        <div ref={composerRef as React.RefObject<HTMLDivElement>} className="composer" style={{ justifyContent: "center" }}>
           {!session ? <Link href={`/login?next=/posts/${p.id}/channel`} className="btn btn-primary btn-block">로그인하고 문의하기</Link>
             : !profile ? <Link href={`/login?next=/posts/${p.id}/channel`} className="btn btn-primary btn-block">프로필 만들고 문의하기</Link>
             : <span className="meta">마감된 글이라 더 쓸 수 없어요</span>}
