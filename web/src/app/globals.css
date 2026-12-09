@@ -324,3 +324,8 @@ button.ch-name { color: var(--brand); }
 .bubble.deleted { color: var(--text-2); font-style: italic; background: #f3f4f2; }
 .bubble.tappable { cursor: pointer; }
 .edited { margin-left: 6px; font-size: 11px; color: var(--text-2); }
+.switch { flex: none; width: 52px; height: 32px; border-radius: 999px; background: #cfd6d2; position: relative; transition: background .18s; }
+.switch span { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left .18s; }
+.switch.on { background: var(--brand); }
+.switch.on span { left: 23px; }
+.switch:disabled { opacity: .5; }

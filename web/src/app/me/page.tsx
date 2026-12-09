@@ -5,6 +5,7 @@ import { Icon } from "@/components/Icon";
 import { Avatar } from "@/components/Art";
 import { Chips, DongPicker, Empty, PostCard, TopBar } from "@/components/ui";
 import { useStore } from "@/lib/store";
+import { PushSetting } from "@/components/PushSetting";
 import { EXPIRE_DAYS, daysBetween } from "@/lib/engine";
 
 export default function Me() {
@@ -62,7 +63,7 @@ export default function Me() {
       </section>
       <section className="section card" aria-label="설정">
         <Link href="/matches" className="menu-row"><Icon name="swap" /><span className="grow">매칭 후보 보기</span><Icon name="next" size={18} /></Link>
-        <div className="menu-row"><Icon name="bell" /><span className="grow">알림 설정</span><span className="meta">2단계</span></div>
+        <PushSetting />
         <div className="menu-row"><Icon name="shield" /><span className="grow">차단·신고 내역</span><span className="meta">7단계</span></div>
         {session && <button className="menu-row" style={{ width: "100%", textAlign: "left" }} onClick={signOut}><Icon name="back" /><span className="grow">로그아웃</span><span className="meta">{session.user.email}</span></button>}
       </section>
