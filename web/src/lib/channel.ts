@@ -1,8 +1,8 @@
 // 상품(글)마다 공개 단체 채널. 방장 = 글쓴이.
 import { supabase } from "./supabase";
 
-export type CMsg = { id: number; post_id: string; sender_id: string; sender_nickname: string; body: string; created_at: string; secret_to: string | null; edited_at: string | null; deleted_at: string | null };
-const COLS = "id,post_id,sender_id,sender_nickname,body,created_at,secret_to,edited_at,deleted_at";
+export type CMsg = { id: number; post_id: string; sender_id: string; sender_nickname: string; body: string; created_at: string; secret_to: string | null; edited_at: string | null; deleted_at: string | null; hidden_at?: string | null };
+const COLS = "id,post_id,sender_id,sender_nickname,body,created_at,secret_to,edited_at,deleted_at,hidden_at";
 
 export async function fetchChannel(postId: string): Promise<CMsg[]> {
   const { data, error } = await supabase.from("nanum_channel_messages").select(COLS).eq("post_id", postId).order("id", { ascending: false }).limit(300);

@@ -96,6 +96,7 @@ img { max-width: 100%; display: block; }
 .st-reserved { background: #eef2ff; color: #3f51b5; }
 .st-done, .st-expired { background: #eceeed; color: #5b6661; }
 .st-review { background: #fff4e5; color: var(--warn); }
+.st-hidden { background: #fde8e8; color: var(--danger, #c0392b); }
 
 /* 배너·후보 */
 .banner { margin-top: var(--s4); border-radius: var(--r-md); padding: var(--s4); background: linear-gradient(135deg, var(--brand) 0%, var(--brand-dark) 100%); color: #fff; display: flex; gap: var(--s3); align-items: center; }

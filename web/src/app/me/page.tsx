@@ -9,7 +9,7 @@ import { PushSetting } from "@/components/PushSetting";
 import { EXPIRE_DAYS, daysBetween } from "@/lib/engine";
 
 export default function Me() {
-  const { posts, favs, session, profile, signOut, authReady, editPost, today } = useStore();
+  const { posts, favs, session, profile, signOut, authReady, editPost, today, isAdmin } = useStore();
   const [bumping, setBumping] = useState("");
   const soon = posts.filter((p) => p.mine && p.server && (p.status === "open" || p.status === "reserved") && EXPIRE_DAYS - daysBetween(p.posted, today) <= 3);
   const expiredMine = posts.filter((p) => p.mine && p.server && p.status === "expired");
@@ -64,7 +64,8 @@ export default function Me() {
       <section className="section card" aria-label="설정">
         <Link href="/matches" className="menu-row"><Icon name="swap" /><span className="grow">매칭 후보 보기</span><Icon name="next" size={18} /></Link>
         <PushSetting />
-        <div className="menu-row"><Icon name="shield" /><span className="grow">차단·신고 내역</span><span className="meta">7단계</span></div>
+        <Link href="/me/safety" className="menu-row"><Icon name="shield" /><span className="grow">차단·신고 내역</span><Icon name="next" size={18} /></Link>
+        {isAdmin && <Link href="/admin" className="menu-row"><Icon name="flag" /><span className="grow">운영 검수 (관리자)</span><Icon name="next" size={18} /></Link>}
         {session && <button className="menu-row" style={{ width: "100%", textAlign: "left" }} onClick={signOut}><Icon name="back" /><span className="grow">로그아웃</span><span className="meta">{session.user.email}</span></button>}
       </section>
     </>

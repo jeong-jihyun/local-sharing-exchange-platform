@@ -5,6 +5,7 @@ import { use, useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/Art";
 import { Icon } from "@/components/Icon";
 import { PushToggle } from "@/components/PushToggle";
+import { SafetySheet } from "@/components/SafetySheet";
 import { Empty, KindBadge, Sheet, StatusBadge, Thumb, TopBar } from "@/components/ui";
 import { chatTime } from "@/lib/chat";
 import { deleteChannel, editChannel, fetchChannel, pickUser, sendChannel, subscribeChannel, type CMsg } from "@/lib/channel";
@@ -13,7 +14,7 @@ import { useStore } from "@/lib/store";
 
 export default function Room({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { posts, ready, session, profile, refreshServer } = useStore();
+  const { posts, ready, session, profile, refreshServer, blocked } = useStore();
   const uid = session?.user.id;
   const p = posts.find((x) => x.id === id);
   const [msgs, setMsgs] = useState<CMsg[] | null>(null);
@@ -26,6 +27,7 @@ export default function Room({ params }: { params: Promise<{ id: string }> }) {
   const [mineMenu, setMineMenu] = useState<CMsg | null>(null); // 내 메시지 메뉴
   const [editing, setEditing] = useState<CMsg | null>(null);
   const [confirmDel, setConfirmDel] = useState(false);
+  const [report, setReport] = useState<CMsg | null>(null); // 다른 이웃 메시지 신고·차단
   const upsert = (m: CMsg) => setMsgs((l) => { const a = l ?? []; return a.some((x) => x.id === m.id) ? a.map((x) => (x.id === m.id ? m : x)) : [...a, m]; });
   const endRef = useRef<HTMLDivElement>(null);
   const isHost = !!p?.mine;
@@ -94,7 +96,10 @@ export default function Room({ params }: { params: Promise<{ id: string }> }) {
       if (editing) { upsert(await editChannel(editing.id, body)); setEditing(null); }
       else upsert(await sendChannel(id, uid, body, isHost ? replyTo?.sender_id ?? null : secret ? p!.ownerId ?? null : null));
       setText(""); stick.current = true; requestAnimationFrame(() => toBottom());
-    } catch { setErr(editing ? "고치지 못했어요. 다시 해 주세요." : "보내지 못했어요. 인터넷 연결을 확인해 주세요."); }
+    } catch (e) {
+      const blockedMsg = e instanceof Object && "message" in e && String((e as { message: unknown }).message).includes("쓸 수 없어요");
+      setErr(blockedMsg ? "방장이 이 방에 글을 쓸 수 없게 했어요." : editing ? "고치지 못했어요. 다시 해 주세요." : "보내지 못했어요. 인터넷 연결을 확인해 주세요.");
+    }
     setBusy(false);
   }
 
@@ -118,7 +123,7 @@ export default function Room({ params }: { params: Promise<{ id: string }> }) {
       <div className="msgs" aria-live="polite">
         {msgs === null && <p className="meta">불러오는 중…</p>}
         {msgs && !msgs.length && <p className="meta" style={{ justifyContent: "center", padding: 20 }}>{isHost ? "아직 문의가 없어요. 이웃이 들어오면 여기서 실시간으로 이야기해요." : "궁금한 점을 방장에게 물어보세요!"}</p>}
-        {msgs?.map((m) => {
+        {msgs?.filter((m) => !blocked.has(m.sender_id) && (!m.hidden_at || m.sender_id === uid)).map((m) => {
           const me = m.sender_id === uid, host = m.sender_id === p.ownerId;
           return (
             <div key={m.id} className={`msg ${me ? "me" : "you"}`}>
@@ -127,10 +132,10 @@ export default function Room({ params }: { params: Promise<{ id: string }> }) {
                 {!me && (isHost && !host
                   ? <button className="ch-name" onClick={() => setPick(m)}>{m.sender_nickname} ▾</button>
                   : <span className="ch-name">{m.sender_nickname}{host && <span className="role give" style={{ marginLeft: 4 }}>방장</span>}</span>)}
-                {m.deleted_at ? <span className="bubble deleted">삭제된 메시지예요</span> : (
-                <span className={`bubble${m.secret_to ? " secret" : ""}${me ? " tappable" : ""}`} role={me ? "button" : undefined} tabIndex={me ? 0 : undefined}
-                  onClick={me ? () => setMineMenu(m) : undefined} onKeyDown={me ? (e) => { if (e.key === "Enter") setMineMenu(m); } : undefined}
-                  aria-label={me ? "내 메시지: 눌러서 수정·삭제" : undefined}>
+                {m.deleted_at ? <span className="bubble deleted">삭제된 메시지예요</span> : m.hidden_at ? <span className="bubble deleted">신고로 운영자가 가린 메시지예요</span> : (
+                <span className={`bubble${m.secret_to ? " secret" : ""} tappable`} role="button" tabIndex={0}
+                  onClick={() => (me ? setMineMenu(m) : setReport(m))} onKeyDown={(e) => { if (e.key === "Enter") { if (me) setMineMenu(m); else setReport(m); } }}
+                  aria-label={me ? "내 메시지: 눌러서 수정·삭제" : "이 메시지 신고·차단"}>
                   {m.secret_to && <span className="secret-tag"><Icon name="shield" size={12} />비밀글{me && isHost ? ` · ${msgs.find((x) => x.sender_id === m.secret_to)?.sender_nickname ?? "이웃"}님에게` : ""}</span>}
                   {m.body}
                   {m.edited_at && <span className="edited">(수정됨)</span>}
@@ -199,8 +204,12 @@ export default function Room({ params }: { params: Promise<{ id: string }> }) {
             setBusy(false);
           }}>{p.chosenUserId === pick.sender_id ? "이미 나눔 상대예요" : "나눔 상대로 선택(예약중)"}</button>
           <p className="meta" style={{ marginTop: 8 }}>선택하면 글이 예약중이 되고, 비밀 답장으로 약속을 정할 수 있어요.</p>
+          <button className="btn btn-secondary btn-block" style={{ marginTop: 8 }} onClick={() => { setReport(pick); setPick(null); }}><Icon name="flag" size={18} />신고·차단</button>
         </Sheet>
       )}
+      {report && <SafetySheet target={{ type: "message", messageId: report.id }} user={{ id: report.sender_id, nickname: report.sender_nickname }}
+        onClose={() => setReport(null)} title={`${report.sender_nickname}님 메시지`}
+        extra={<p className="bubble" style={{ display: "block", marginBottom: 12 }}>{report.body}</p>} />}
     </div>
   );
 }

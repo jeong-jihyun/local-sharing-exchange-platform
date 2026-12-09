@@ -1,10 +1,10 @@
 // 1단계 샘플 데이터. 좌표는 모두 공개용(동 중심, 소수 둘째 자리)만 담는다.
 export type Kind = "share" | "exchange" | "want";
-export type Status = "open" | "reserved" | "done" | "review" | "expired";
+export type Status = "open" | "reserved" | "done" | "review" | "expired" | "hidden";
 
 export const KIND_LABEL: Record<Kind, string> = { share: "무료나눔", exchange: "교환", want: "구해요" };
 export const STATUS_LABEL: Record<Status, string> = {
-  open: "진행중", reserved: "예약중", done: "나눔완료", review: "검수중", expired: "만료",
+  open: "진행중", reserved: "예약중", done: "나눔완료", review: "검수중", expired: "만료", hidden: "운영자 숨김",
 };
 
 export const CATEGORIES = [

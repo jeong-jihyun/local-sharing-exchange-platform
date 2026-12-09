@@ -1,5 +1,6 @@
 "use client";
 // 찜·동네는 기기(localStorage), 로그인 전 내 글은 IndexedDB, 로그인 후 글은 서버(Supabase)
+import { addBlock, amIAdmin, fetchBlocks, removeBlock } from "./safety";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { SAMPLE_KM, SAMPLE_POSTS, dongOf, postDong, registerDong, todaySeoul, type Dong, type Post } from "./data";
 import { check, isExpired, km } from "./engine";
@@ -37,6 +38,10 @@ type Store = {
   authReady: boolean;
   saveProfile: (p: { nickname?: string; dong: Dong; setBy: "gps" | "manual" }) => Promise<string | null>;
   signOut: () => Promise<void>;
+  blocked: Set<string>;
+  block: (userId: string) => Promise<void>;
+  unblock: (userId: string) => Promise<void>;
+  isAdmin: boolean;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -137,11 +142,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [ready, dong, uid, reload]);
   const refreshServer = useCallback(() => setReload((n) => n + 1), []);
 
+  // 7단계: 차단한 이웃과 관리자 여부
+  const [blocked, setBlocked] = useState<Set<string>>(new Set());
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    if (!uid) { setBlocked(new Set()); setIsAdmin(false); return; }
+    fetchBlocks().then((b) => setBlocked(new Set(b.map((x) => x.blocked_id)))).catch(() => {});
+    amIAdmin().then(setIsAdmin).catch(() => setIsAdmin(false));
+  }, [uid]);
+  const block = useCallback(async (id: string) => { await addBlock(id); setBlocked((s) => new Set([...s, id])); }, []);
+  const unblock = useCallback(async (id: string) => { await removeBlock(id); setBlocked((s) => { const n = new Set(s); n.delete(id); return n; }); }, []);
+
   const posts = useMemo(() => {
     const samples = SAMPLE_POSTS.map((p) => ({ ...p, dongId: dong.id, dong, demoKm: SAMPLE_KM[p.id] ?? 1 }));
-    const all = [...server, ...mine, ...samples];
+    const all = [...server.filter((p) => p.mine || (p.status !== "hidden" && !(p.ownerId && blocked.has(p.ownerId)))), ...mine, ...samples];
     return all.map((p) => (p.status !== "done" && isExpired(p, today) ? { ...p, status: "expired" as const } : p));
-  }, [server, mine, today, dong]);
+  }, [server, mine, today, dong, blocked]);
 
   const [favError, setFavError] = useState("");
   useEffect(() => { if (!favError) return; const t = setTimeout(() => setFavError(""), 3500); return () => clearTimeout(t); }, [favError]);
@@ -206,7 +222,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const distanceTo = useCallback((p: Post) => p.demoKm ?? km(dong, postDong(p)), [dong]);
 
-  const value = { ready, dongId, setDong, posts, favs, toggleFav, addPost, publishPost, serverState, refreshServer, editPost, removePost, viewPost, favError, distanceTo, today, saveError, session, profile, authReady, saveProfile, signOut };
+  const value = { ready, dongId, setDong, posts, favs, toggleFav, addPost, publishPost, serverState, refreshServer, editPost, removePost, viewPost, favError, distanceTo, today, saveError, session, profile, authReady, saveProfile, signOut, blocked, block, unblock, isAdmin };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

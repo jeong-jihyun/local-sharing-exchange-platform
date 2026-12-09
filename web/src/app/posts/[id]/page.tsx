@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { use, useEffect } from "react";
+import { use, useEffect, useState } from "react";
+import { SafetySheet } from "@/components/SafetySheet";
 import { MyBand, OwnerPanel } from "@/components/OwnerPanel";
 import { InquiryBox } from "@/components/InquiryBox";
 import { Icon } from "@/components/Icon";
@@ -14,6 +15,7 @@ export default function Detail({ params }: { params: Promise<{ id: string }> }) 
   const { id } = use(params);
   const { posts, favs, toggleFav, distanceTo, today, ready, viewPost } = useStore();
   const toast = useToast();
+  const [safety, setSafety] = useState(false);
   const p = posts.find((x) => x.id === id);
   const pid = p?.id;
   useEffect(() => { if (p) viewPost(p); }, [pid]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -24,13 +26,16 @@ export default function Detail({ params }: { params: Promise<{ id: string }> }) 
 
   return (
     <>
-      <TopBar title={KIND_LABEL[p.kind]} right={<button className="icon-btn" aria-label="신고하기" onClick={() => toast.show("신고는 7단계에서 연결됩니다")}><Icon name="flag" /></button>} />
+      <TopBar title={KIND_LABEL[p.kind]} right={p.mine ? undefined : <button className="icon-btn" aria-label="신고·차단" onClick={() => (p.server ? setSafety(true) : toast.show("샘플 글은 신고할 수 없어요"))}><Icon name="flag" /></button>} />
       {p.mine && <MyBand post={p} />}
       <div className="detail-layout">
         <div className="detail-hero"><Gallery post={p} /></div>
         <div className="detail-body">
           <div className="badges"><KindBadge post={p} /><StatusBadge post={p} /><span className="badge" style={{ background: "#eef1ef", color: "#4d5a54" }}>{categoryOf(p.category).name}</span></div>
           <h1 className="t-display" style={{ marginTop: 8 }}>{p.title}</h1>
+          {p.status === "hidden" && p.mine && (
+            <div className="notice warn" style={{ marginTop: 12 }}><Icon name="shield" size={18} /><span>신고를 확인한 운영자가 이 글을 숨겼어요. 이웃에게 보이지 않아요.</span></div>
+          )}
           {p.status === "review" && (
             <div className="notice warn" style={{ marginTop: 12 }}>
               <Icon name="shield" size={18} />
@@ -58,6 +63,7 @@ export default function Detail({ params }: { params: Promise<{ id: string }> }) 
           <div style={{ height: 96 }} className="spacer-mobile" />
         </div>
       </div>
+      {safety && <SafetySheet target={{ type: "post", postId: p.id }} user={p.ownerId ? { id: p.ownerId, nickname: p.author } : null} onClose={() => setSafety(false)} title="이 글 신고·차단" />}
       {toast.node}
     </>
   );
