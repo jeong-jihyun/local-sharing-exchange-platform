@@ -305,7 +305,8 @@ img { max-width: 100%; display: block; }
 .msg-time { font-size: 11px; color: var(--text-2); flex: none; }
 .composer { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); z-index: 15; display: flex; gap: 8px; padding: 10px 12px; background: #fff; border-top: 1px solid var(--border); }
 .composer .input { flex: 1; height: 48px; }
-.composer .btn { width: 52px; height: 48px; padding: 0; }
+.composer .btn-block { flex: 1; }
+.composer .btn:not(.btn-block) { width: 52px; height: 48px; padding: 0; }
 @media (min-width: 1024px) { .composer { left: 232px; } }
 .my-band { display: flex; align-items: center; gap: 8px; background: var(--brand-dark); color: #fff; border-radius: var(--r-sm); padding: 10px 14px; margin-bottom: 8px; font-size: 14px; }
 .my-band-go { margin-left: auto; color: var(--lime); font-weight: 700; min-height: 32px; display: inline-flex; align-items: center; }

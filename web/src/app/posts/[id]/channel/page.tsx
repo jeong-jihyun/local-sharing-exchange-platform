@@ -44,9 +44,15 @@ export default function Room({ params }: { params: Promise<{ id: string }> }) {
   const [away, setAway] = useState(false);
   const toBottom = (smooth = false) => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: smooth ? "smooth" : "auto" });
   useEffect(() => {
+    // 손가락·휠로 직접 올렸을 때만 "읽는 중"으로 본다. (브라우저·앱이 스스로 움직인 스크롤은 무시)
+    let userAt = 0;
+    const gapNow = () => document.documentElement.scrollHeight - (window.scrollY + window.innerHeight);
+    const mark = () => { userAt = Date.now(); };
     const onScroll = () => {
-      const gap = document.documentElement.scrollHeight - (window.scrollY + window.innerHeight);
-      stick.current = gap < 120; setAway(gap >= 120);
+      const g = gapNow();
+      if (g < 120) { stick.current = true; setAway(false); }
+      else if (Date.now() - userAt < 1200) { stick.current = false; setAway(true); }
+      else if (stick.current) toBottom(); // 사용자가 손대지 않았는데 위로 밀렸으면 다시 아래로
     };
     const follow = () => { if (stick.current) toBottom(); };
     const ro = new ResizeObserver(() => {
@@ -57,8 +63,18 @@ export default function Room({ params }: { params: Promise<{ id: string }> }) {
     if (roomRef.current) ro.observe(roomRef.current);
     if (composerRef.current) ro.observe(composerRef.current);
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("touchmove", mark, { passive: true });
+    window.addEventListener("wheel", mark, { passive: true });
+    window.addEventListener("keydown", mark);
     window.visualViewport?.addEventListener("resize", follow);
-    return () => { ro.disconnect(); window.removeEventListener("scroll", onScroll); window.visualViewport?.removeEventListener("resize", follow); };
+    // 처음 들어올 때는 화면이 자리 잡을 때까지 몇 번 더 맨 아래로
+    const timers = [0, 150, 400, 900, 1600].map((t) => setTimeout(follow, t));
+    return () => {
+      ro.disconnect(); timers.forEach(clearTimeout);
+      window.removeEventListener("scroll", onScroll); window.removeEventListener("touchmove", mark);
+      window.removeEventListener("wheel", mark); window.removeEventListener("keydown", mark);
+      window.visualViewport?.removeEventListener("resize", follow);
+    };
   }, [loaded, hasPost]);
   useEffect(() => { if (stick.current) requestAnimationFrame(() => toBottom()); }, [msgs]);
 
