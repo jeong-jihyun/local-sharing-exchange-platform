@@ -76,12 +76,14 @@ function samplePhotos(id: string) {
   return n ? Array.from({ length: n }, (_, i) => `/samples/${id}${i ? `-${i + 1}` : ""}.jpg`) : undefined;
 }
 
+export const SAMPLE_AUTHORS = ["초록이웃", "온기님", "햇살맘", "책벌레", "자전거씨", "모닝커피"];
+
 const S = (
   id: string, kind: Kind, title: string, category: CategoryId, dongId: string, ago: number,
   desc: string, extra: Partial<Post> = {},
 ): Post => ({
   id, kind, title, category, dongId, desc, posted: daysAgo(ago), status: "open",
-  author: ["초록이웃", "온기님", "햇살맘", "책벌레", "자전거씨", "모닝커피"][id.length % 6],
+  author: SAMPLE_AUTHORS[Number(id.slice(1)) % SAMPLE_AUTHORS.length],
   likes: (id.charCodeAt(1) * 7) % 23, views: (id.charCodeAt(1) * 13) % 90 + 10, requests: (id.charCodeAt(1) * 3) % 5,
   samples: samplePhotos(id),
   ...extra,
