@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { fetchChannel } from "@/lib/channel";
+import { bumpPost } from "@/lib/extras";
 import { Icon } from "./Icon";
 import { Sheet } from "./ui";
 import { CATEGORIES, type CategoryId, type Post, type Status } from "@/lib/data";
@@ -14,7 +15,8 @@ const STEPS: { id: Status; name: string }[] = [
 ];
 
 export function OwnerPanel({ post }: { post: Post }) {
-  const { editPost, removePost } = useStore();
+  const { editPost, removePost, refreshServer } = useStore();
+  const [bumpMsg, setBumpMsg] = useState("");
   const [asked, setAsked] = useState<number | null>(null);
   useEffect(() => { if (post.server) fetchChannel(post.id).then((m) => setAsked(new Set(m.filter((x) => x.sender_id !== post.ownerId).map((x) => x.sender_id)).size)).catch(() => setAsked(0)); }, [post.id, post.server, post.ownerId]);
   const router = useRouter();
@@ -57,6 +59,20 @@ export function OwnerPanel({ post }: { post: Post }) {
           <Link href={`/posts/${post.id}/channel`} className="btn btn-primary btn-sm btn-block"><Icon name="chat" size={16} />내 상품 방 열기</Link>
         </div>
       )}
+      {post.server && (post.status === "open" || post.status === "reserved") && (() => {
+        const wait = post.bumpedAt ? 24 - (Date.now() - new Date(post.bumpedAt).getTime()) / 3600000 : 0;
+        return (
+          <div style={{ marginTop: 10 }}>
+            <button className="btn btn-secondary btn-sm btn-block" disabled={busy || wait > 0} onClick={async () => {
+              setBusy(true); setBumpMsg("");
+              const e = await bumpPost(post.id);
+              setBumpMsg(e ?? "끌어올렸어요! 동네 목록 맨 위에 보이고, 오늘부터 14일 동안 다시 보여요."); if (!e) refreshServer();
+              setBusy(false);
+            }}><Icon name="down" size={16} className="flip" />{wait > 0 ? `끌어올리기 · ${Math.ceil(wait)}시간 뒤 가능` : "끌어올리기 (하루 1번)"}</button>
+            {bumpMsg && <p className="meta" role="status" style={{ marginTop: 6 }}>{bumpMsg}</p>}
+          </div>
+        );
+      })()}
       <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
         {post.server && <button className="btn btn-secondary btn-sm" style={{ flex: 1 }} onClick={() => setEditing(true)} disabled={busy}><Icon name="spark" size={16} />고치기</button>}
         <button className="btn btn-sm btn-danger" style={{ flex: 1 }} onClick={() => setDeleting(true)} disabled={busy}><Icon name="close" size={16} />지우기</button>

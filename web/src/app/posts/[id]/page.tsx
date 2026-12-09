@@ -3,6 +3,7 @@ import Link from "next/link";
 import { use, useEffect, useState } from "react";
 import { SafetySheet } from "@/components/SafetySheet";
 import { shareCount } from "@/lib/history";
+import { thanksTo, type Thanks } from "@/lib/extras";
 import { MyBand, OwnerPanel } from "@/components/OwnerPanel";
 import { InquiryBox } from "@/components/InquiryBox";
 import { Icon } from "@/components/Icon";
@@ -22,7 +23,12 @@ export default function Detail({ params }: { params: Promise<{ id: string }> }) 
   const pid = p?.id;
   useEffect(() => { if (p) viewPost(p); }, [pid]); // eslint-disable-line react-hooks/exhaustive-deps
   const owner = p?.server ? p.ownerId : undefined;
-  useEffect(() => { if (owner) shareCount(owner).then(setShares).catch(() => setShares(null)); }, [owner]);
+  const [thanks, setThanks] = useState<Thanks[]>([]);
+  useEffect(() => {
+    if (!owner) return;
+    shareCount(owner).then(setShares).catch(() => setShares(null));
+    thanksTo(owner).then(setThanks).catch(() => setThanks([]));
+  }, [owner]);
   if (!p) return ready ? (<><TopBar title="게시글" /><Empty icon="box" title="글을 찾을 수 없어요" desc="삭제되었거나 비공개된 글입니다" action={<Link className="btn btn-secondary btn-sm" href="/explore">둘러보기</Link>} /></>) : null;
 
   const fav = favs.has(p.id);
@@ -58,6 +64,16 @@ export default function Detail({ params }: { params: Promise<{ id: string }> }) 
             <Avatar name={p.author} />
             <span style={{ flex: 1 }}><b>{p.author}</b> <span className="badge st-reserved" style={{ marginLeft: 4 }}>{p.mine ? "나 · 글쓴이" : "글쓴이"}</span><p className="meta">{postDong(p).name} 이웃{shares !== null && ` · 나눔 완료 ${shares}회`}</p></span>
           </div>
+          {thanks.length > 0 && (() => {
+            const tagCount = new Map<string, number>();
+            thanks.forEach((t) => t.tags.forEach((g) => tagCount.set(g, (tagCount.get(g) ?? 0) + 1)));
+            return (
+              <section className="card" style={{ marginTop: 8, padding: 14 }} aria-label="받은 감사 인사">
+                <p className="label" style={{ margin: "0 0 8px" }}>💚 받은 감사 인사 {thanks.length}개</p>
+                <div className="chips" style={{ flexWrap: "wrap" }}>{[...tagCount.entries()].sort((x, y) => y[1] - x[1]).map(([g, n]) => <span key={g} className="chip soft on">{g} {n}</span>)}</div>
+                {thanks.filter((t) => t.message).slice(0, 3).map((t) => <p key={t.id} className="meta" style={{ marginTop: 6 }}>“{t.message}” — {t.from_nickname ?? "이웃"}</p>)}
+              </section>);
+          })()}
           <p className="notice" style={{ marginTop: 12 }}><Icon name="shield" size={18} /> 정확한 주소는 공개되지 않아요. 만날 땐 공공장소를 이용해 주세요.</p>
           <div className="action-bar">
             <button className={`action-fav${fav ? " on" : ""}`} onClick={() => toggleFav(p.id)} aria-pressed={fav} aria-label={fav ? "찜 해제" : "찜하기"}><Icon name="heart" /></button>

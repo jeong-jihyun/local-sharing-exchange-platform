@@ -338,3 +338,8 @@ button.ch-name { color: var(--brand); }
 .history li:last-child { border-bottom: 0; }
 .history .grow { flex: 1; min-width: 0; }
 .history b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flip { transform: rotate(180deg); }
+.dong-stats { padding: 12px 14px; margin-top: 12px; }
+.dong-stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; text-align: center; }
+.dong-stats-row span { display: grid; font-size: 12px; color: var(--text-2); }
+.dong-stats-row b { font-size: 20px; color: var(--brand); }

@@ -226,6 +226,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
+/** 최신순 정렬 키: 끌어올린 시각(같은 날 안에서 위로) → 게시일 */
+export const recentKey = (p: Post) => p.posted + (p.bumpedAt ? "~" + p.bumpedAt : "");
+
 export function useStore() {
   const s = useContext(Ctx);
   if (!s) throw new Error("StoreProvider 밖에서 사용");

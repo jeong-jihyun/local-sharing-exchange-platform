@@ -1,11 +1,12 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { Suspense, useMemo, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { Chips, Empty, PostCard, TopBar } from "@/components/ui";
 import { CATEGORIES, dongOf, type Kind } from "@/lib/data";
-import { useStore } from "@/lib/store";
+import { recentKey, useStore } from "@/lib/store";
 
 const MapView = dynamic(() => import("@/components/MapView"), { ssr: false, loading: () => <div className="map-box map-loading">지도를 불러오는 중…</div> });
 
@@ -34,7 +35,7 @@ function Explore() {
       .filter((p) => cat === "all" || p.category === cat)
       .filter((p) => distanceTo(p) <= +radius + 0.05)
       .filter((p) => words.every((w) => (p.title + " " + p.desc).includes(w)))
-      .sort((a, b) => sort === "recent" ? b.posted.localeCompare(a.posted) : distanceTo(a) - distanceTo(b) || b.posted.localeCompare(a.posted));
+      .sort((a, b) => sort === "recent" ? recentKey(b).localeCompare(recentKey(a)) : distanceTo(a) - distanceTo(b) || recentKey(b).localeCompare(recentKey(a)));
   }, [posts, q, kind, cat, radius, sort, showDone, distanceTo]);
   const list = pickDong && view === "map" ? base.filter((p) => p.dongId === pickDong) : base;
 
@@ -50,6 +51,8 @@ function Explore() {
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="검색어를 입력하세요" aria-label="검색어" enterKeyHint="search" />
         {q && <button className="icon-btn" style={{ width: 36, height: 36 }} onClick={() => setQ("")} aria-label="검색어 지우기"><Icon name="close" size={18} /></button>}
       </div>
+      {q.trim() && <Link href="/me/keywords" className="meta" style={{ display: "inline-flex", alignItems: "center", gap: 4, marginTop: 8, color: "var(--brand)", fontWeight: 600 }}
+        onClick={() => { try { sessionStorage.setItem("nanum.kw", q.trim()); } catch { /* 무시 */ } }}><Icon name="bell" size={16} />&lsquo;{q.trim()}&rsquo; 새 글 알림 받기</Link>}
       <div style={{ display: "grid", gap: 8, marginTop: 12 }}>
         <Chips label="글 종류" value={kind} onChange={setKind}
           items={[{ id: "all", name: "전체" }, { id: "share", name: "나눔" }, { id: "exchange", name: "교환" }, { id: "want", name: "구해요" }]} />

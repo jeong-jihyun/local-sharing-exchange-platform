@@ -61,6 +61,7 @@ export type Post = {
   photoPaths?: string[]; // 서버 사진 경로(삭제용)
   ownerId?: string; // 서버 글 작성자 id(방장 표시)
   chosenUserId?: string; chosenNickname?: string; // 방장이 고른 나눔 상대
+  bumpedAt?: string; // 끌어올린 시각
 };
 
 export const postDong = (p: Post) => p.dong ?? dongOf(p.dongId);

@@ -1,11 +1,13 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { Chips, DongPicker, Empty, PostCard } from "@/components/ui";
 import { CATEGORIES, type Kind } from "@/lib/data";
-import { useStore } from "@/lib/store";
+import { recentKey, useStore } from "@/lib/store";
+import { dongStats, type DongStats } from "@/lib/extras";
+import { dongOf } from "@/lib/data";
 import { match } from "@/lib/engine";
 import { toEngine } from "@/lib/adapt";
 
@@ -15,14 +17,17 @@ const FILTERS: { id: F; name: string }[] = [
 ];
 
 export default function Home() {
-  const { posts, distanceTo, today, profile, serverState, refreshServer } = useStore();
+  const { posts, distanceTo, today, profile, serverState, refreshServer, dongId } = useStore();
+  const [stats, setStats] = useState<DongStats | null>(null);
+  const here = dongOf(dongId);
+  useEffect(() => { dongStats(here.lat, here.lon).then(setStats).catch(() => setStats(null)); }, [here.lat, here.lon]);
   const router = useRouter();
   const [f, setF] = useState<F>("all");
   const [q, setQ] = useState("");
   const near = useMemo(
     () => posts
       .filter((p) => (p.status === "open" || p.status === "reserved") && distanceTo(p) <= 5 && (f === "all" || p.kind === f))
-      .sort((a, b) => b.posted.localeCompare(a.posted)),
+      .sort((a, b) => recentKey(b).localeCompare(recentKey(a))),
     [posts, distanceTo, f],
   );
   const matchCount = useMemo(() => match(posts.filter((p) => p.status === "open").map(toEngine), today).matches.length, [posts, today]);
@@ -41,6 +46,16 @@ export default function Home() {
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="동네 물건을 찾아보세요" aria-label="검색어" enterKeyHint="search" />
       </form>
 
+      {stats && (
+        <section className="card dong-stats" aria-label="우리 동네 나눔 지표">
+          <p className="label" style={{ margin: 0 }}>🌿 이번 달 {here.name} 근처</p>
+          <div className="dong-stats-row">
+            <span><b>{stats.done_month}</b>나눔 완료</span>
+            <span><b>{stats.thanks_month}</b>감사 인사</span>
+            <span><b>{stats.open_now}</b>지금 나눔 중</span>
+          </div>
+        </section>
+      )}
       <Link href="/matches" className="banner">
         <span className="banner-ico"><Icon name="swap" /></span>
         <span>

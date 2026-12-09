@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fetchHistory, type HistoryItem } from "@/lib/history";
+import { THANK_TAGS, myThankedPostIds, sendThanks } from "@/lib/extras";
 import { Icon } from "@/components/Icon";
 import { Avatar } from "@/components/Art";
 import { Chips, DongPicker, Empty, PostCard, Sheet, TopBar } from "@/components/ui";
@@ -15,6 +16,12 @@ export default function Me() {
   const uid = session?.user.id;
   const [history, setHistory] = useState<HistoryItem[] | null>(null);
   useEffect(() => { if (uid) fetchHistory(uid).then(setHistory).catch(() => setHistory([])); else setHistory(null); }, [uid]);
+  const [thanked, setThanked] = useState<Set<string>>(new Set());
+  useEffect(() => { if (uid) myThankedPostIds(uid).then(setThanked).catch(() => {}); }, [uid]);
+  const [thankFor, setThankFor] = useState<HistoryItem | null>(null);
+  const [tTags, setTTags] = useState<string[]>([]);
+  const [tMsg, setTMsg] = useState("");
+  const [tErr, setTErr] = useState("");
   const [nickOpen, setNickOpen] = useState(false);
   const [nick, setNick] = useState("");
   const [nickErr, setNickErr] = useState("");
@@ -75,6 +82,9 @@ export default function Me() {
                 <span className={`role ${h.role === "gave" ? "give" : "take"}`}>{h.role === "gave" ? "나눔" : "받음"}</span>
                 <Link href={`/posts/${h.id}`} className="grow"><b>{h.title}</b>
                   <span className="meta" style={{ display: "block" }}>{h.role === "gave" ? (h.other ? `${h.other}님에게` : "나눔 상대 기록 없음") : `${h.other ?? "이웃"}님에게 받음`} · {h.at.slice(0, 10).replaceAll("-", ".")}</span></Link>
+                {h.role === "got" && (thanked.has(h.id)
+                  ? <span className="meta">감사 완료</span>
+                  : <button className="btn btn-primary btn-sm" onClick={() => { setThankFor(h); setTTags([]); setTMsg(""); setTErr(""); }}>감사 인사</button>)}
               </li>))}
           </ol>) : <>
         <div className="grid cards" style={{ marginTop: 12 }}>{list.map((p) => <PostCard key={p.id} post={p} />)}</div>
@@ -86,12 +96,29 @@ export default function Me() {
       <section className="section card" aria-label="설정">
         <Link href="/matches" className="menu-row"><Icon name="swap" /><span className="grow">매칭 후보 보기</span><Icon name="next" size={18} /></Link>
         <PushSetting />
+        <Link href="/me/keywords" className="menu-row"><Icon name="bell" /><span className="grow">키워드 알림</span><Icon name="next" size={18} /></Link>
         {profile && <button className="menu-row" style={{ width: "100%", textAlign: "left" }} onClick={() => { setNick(profile.nickname); setNickErr(""); setNickOpen(true); }}><Icon name="user" /><span className="grow">닉네임 바꾸기</span><span className="meta">{profile.nickname}</span></button>}
         <Link href="/guide" className="menu-row"><Icon name="leaf" /><span className="grow">이용 안내·안전 수칙</span><Icon name="next" size={18} /></Link>
         <Link href="/me/safety" className="menu-row"><Icon name="shield" /><span className="grow">차단·신고 내역</span><Icon name="next" size={18} /></Link>
         {isAdmin && <Link href="/admin" className="menu-row"><Icon name="flag" /><span className="grow">운영 검수 (관리자)</span><Icon name="next" size={18} /></Link>}
         {session && <button className="menu-row" style={{ width: "100%", textAlign: "left" }} onClick={signOut}><Icon name="back" /><span className="grow">로그아웃</span><span className="meta">{session.user.email}</span></button>}
       </section>
+      {thankFor && (
+        <Sheet title={`${thankFor.other ?? "이웃"}님께 감사 인사`} onClose={() => setThankFor(null)}>
+          <p className="meta" style={{ margin: "0 0 8px" }}>「{thankFor.title}」 나눔은 어땠나요? 글쓴이 프로필에 보여요.</p>
+          <div className="chips" style={{ flexWrap: "wrap" }}>
+            {THANK_TAGS.map((t) => <button key={t} type="button" aria-pressed={tTags.includes(t)} className={`chip${tTags.includes(t) ? " on" : ""}`}
+              onClick={() => setTTags((l) => (l.includes(t) ? l.filter((x) => x !== t) : [...l, t]))}>{t}</button>)}
+          </div>
+          <textarea className="input" style={{ marginTop: 10, minHeight: 80, padding: 10, width: "100%" }} maxLength={200} value={tMsg}
+            onChange={(e) => setTMsg(e.target.value)} placeholder="감사 한마디 (선택, 200자)" aria-label="감사 한마디" />
+          {tErr && <p className="err" role="alert">{tErr}</p>}
+          <button className="btn btn-primary btn-block" style={{ marginTop: 10 }} disabled={!tTags.length && !tMsg.trim()} onClick={async () => {
+            const e = await sendThanks(thankFor.id, tTags, tMsg);
+            if (e) setTErr(e); else { setThanked((s) => new Set([...s, thankFor.id])); setThankFor(null); }
+          }}>감사 인사 보내기</button>
+        </Sheet>
+      )}
       {nickOpen && profile && (
         <Sheet title="닉네임 바꾸기" onClose={() => setNickOpen(false)}>
           <input className="input" value={nick} maxLength={12} onChange={(e) => setNick(e.target.value)} aria-label="새 닉네임" />
