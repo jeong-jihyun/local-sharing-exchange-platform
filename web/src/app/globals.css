@@ -333,3 +333,8 @@ button.ch-name { color: var(--brand); }
 .switch.on { background: var(--brand); }
 .switch.on span { left: 23px; }
 .switch:disabled { opacity: .5; }
+.history { list-style: none; margin: 0; padding: 0; }
+.history li { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.history li:last-child { border-bottom: 0; }
+.history .grow { flex: 1; min-width: 0; }
+.history b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

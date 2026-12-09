@@ -107,7 +107,7 @@ export function PostCard({ post }: { post: Post }) {
           <div className="badges"><KindBadge post={post} /><StatusBadge post={post} /></div>
           <h3 className="post-title">{post.title}</h3>
           <p className="meta">{postDong(post).name} · {fmtKm(distanceTo(post))} · {timeAgo(post.posted, today)}</p>
-          <p className="meta meta-sm"><Icon name="heart" size={14} /> {likeCount(post, fav)}{post.kind !== "want" && <> · 신청 {post.requests}</>}</p>
+          <p className="meta meta-sm"><Icon name="heart" size={14} /> {likeCount(post, fav)} · 조회 {post.views}</p>
         </div>
       </Link>
       <button className={`fav-btn${fav ? " on" : ""}`} onClick={() => toggleFav(post.id)} aria-pressed={fav} aria-label={fav ? "찜 해제" : "찜하기"}>

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { use, useEffect, useState } from "react";
 import { SafetySheet } from "@/components/SafetySheet";
+import { shareCount } from "@/lib/history";
 import { MyBand, OwnerPanel } from "@/components/OwnerPanel";
 import { InquiryBox } from "@/components/InquiryBox";
 import { Icon } from "@/components/Icon";
@@ -16,9 +17,12 @@ export default function Detail({ params }: { params: Promise<{ id: string }> }) 
   const { posts, favs, toggleFav, distanceTo, today, ready, viewPost } = useStore();
   const toast = useToast();
   const [safety, setSafety] = useState(false);
+  const [shares, setShares] = useState<number | null>(null);
   const p = posts.find((x) => x.id === id);
   const pid = p?.id;
   useEffect(() => { if (p) viewPost(p); }, [pid]); // eslint-disable-line react-hooks/exhaustive-deps
+  const owner = p?.server ? p.ownerId : undefined;
+  useEffect(() => { if (owner) shareCount(owner).then(setShares).catch(() => setShares(null)); }, [owner]);
   if (!p) return ready ? (<><TopBar title="게시글" /><Empty icon="box" title="글을 찾을 수 없어요" desc="삭제되었거나 비공개된 글입니다" action={<Link className="btn btn-secondary btn-sm" href="/explore">둘러보기</Link>} /></>) : null;
 
   const fav = favs.has(p.id);
@@ -47,12 +51,12 @@ export default function Detail({ params }: { params: Promise<{ id: string }> }) 
           <ul className="info-list">
             <li><Icon name="pin" size={18} /> {postDong(p).gu} {postDong(p).name} · {fmtKm(distanceTo(p))}</li>
             <li><Icon name="clock" size={18} /> {timeAgo(p.posted, today)} 게시 · {left > 0 ? `${left}일 뒤 만료` : "만료됨"}</li>
-            <li><Icon name="eye" size={18} /> 조회 {p.views} · 찜 {likeCount(p, fav)}{p.kind !== "want" && ` · 신청 ${p.requests}명`}</li>
+            <li><Icon name="eye" size={18} /> 조회 {p.views} · 찜 {likeCount(p, fav)}</li>
           </ul>
           {p.mine && <OwnerPanel post={p} />}
           <div className="card profile" style={{ marginTop: 16 }}>
             <Avatar name={p.author} />
-            <span style={{ flex: 1 }}><b>{p.author}</b> <span className="badge st-reserved" style={{ marginLeft: 4 }}>{p.mine ? "나 · 글쓴이" : "글쓴이"}</span><p className="meta">{postDong(p).name} 이웃 · 나눔 {(p.author.length * 3) % 11}회</p></span>
+            <span style={{ flex: 1 }}><b>{p.author}</b> <span className="badge st-reserved" style={{ marginLeft: 4 }}>{p.mine ? "나 · 글쓴이" : "글쓴이"}</span><p className="meta">{postDong(p).name} 이웃{shares !== null && ` · 나눔 완료 ${shares}회`}</p></span>
           </div>
           <p className="notice" style={{ marginTop: 12 }}><Icon name="shield" size={18} /> 정확한 주소는 공개되지 않아요. 만날 땐 공공장소를 이용해 주세요.</p>
           <div className="action-bar">

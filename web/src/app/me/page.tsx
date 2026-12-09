@@ -1,22 +1,32 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { fetchHistory, type HistoryItem } from "@/lib/history";
 import { Icon } from "@/components/Icon";
 import { Avatar } from "@/components/Art";
-import { Chips, DongPicker, Empty, PostCard, TopBar } from "@/components/ui";
+import { Chips, DongPicker, Empty, PostCard, Sheet, TopBar } from "@/components/ui";
 import { useStore } from "@/lib/store";
+import { dongOf } from "@/lib/data";
 import { PushSetting } from "@/components/PushSetting";
 import { EXPIRE_DAYS, daysBetween } from "@/lib/engine";
 
 export default function Me() {
-  const { posts, favs, session, profile, signOut, authReady, editPost, today, isAdmin } = useStore();
+  const { posts, favs, session, profile, signOut, authReady, editPost, today, isAdmin, saveProfile, dongId } = useStore();
+  const uid = session?.user.id;
+  const [history, setHistory] = useState<HistoryItem[] | null>(null);
+  useEffect(() => { if (uid) fetchHistory(uid).then(setHistory).catch(() => setHistory([])); else setHistory(null); }, [uid]);
+  const [nickOpen, setNickOpen] = useState(false);
+  const [nick, setNick] = useState("");
+  const [nickErr, setNickErr] = useState("");
+  const [nickBusy, setNickBusy] = useState(false);
   const [bumping, setBumping] = useState("");
   const soon = posts.filter((p) => p.mine && p.server && (p.status === "open" || p.status === "reserved") && EXPIRE_DAYS - daysBetween(p.posted, today) <= 3);
   const expiredMine = posts.filter((p) => p.mine && p.server && p.status === "expired");
-  const [tab, setTab] = useState<"mine" | "fav">("mine");
+  const [tab, setTab] = useState<"mine" | "fav" | "history">("mine");
   const mine = posts.filter((p) => p.mine);
   const favList = posts.filter((p) => favs.has(p.id));
-  const shared = mine.filter((p) => p.status === "done").length;
+  const gave = history ? history.filter((h) => h.role === "gave").length : mine.filter((p) => p.status === "done").length;
+  const got = history ? history.filter((h) => h.role === "got").length : 0;
   const list = tab === "mine" ? mine : favList;
 
   return (
@@ -51,23 +61,51 @@ export default function Me() {
       )}
       <div className="stats" aria-label="나의 나눔 기록">
         <div className="card stat"><b>{mine.length}</b><span>올린 글</span></div>
-        <div className="card stat"><b>{shared}</b><span>나눔 완료</span></div>
-        <div className="card stat"><b>{favs.size}</b><span>찜</span></div>
+        <div className="card stat"><b>{gave}</b><span>나눔 완료</span></div>
+        <div className="card stat"><b>{got}</b><span>받은 나눔</span></div>
       </div>
       <section className="section">
-        <Chips label="내 활동" value={tab} onChange={setTab} items={[{ id: "mine", name: `내 글 ${mine.length}` }, { id: "fav", name: `찜 ${favList.length}` }]} />
+        <Chips label="내 활동" value={tab} onChange={setTab} items={[{ id: "mine", name: `내 글 ${mine.length}` }, { id: "fav", name: `찜 ${favList.length}` }, { id: "history", name: `나눔 기록 ${gave + got}` }]} />
+        {tab === "history" ? (!session ? <Empty icon="leaf" title="로그인하면 나눔 기록이 쌓여요" action={<Link href="/login" className="btn btn-primary btn-sm">로그인</Link>} />
+          : history === null ? <p className="meta" style={{ marginTop: 12 }}>불러오는 중…</p>
+          : !history.length ? <Empty icon="leaf" title="아직 나눔 기록이 없어요" desc="내 글을 나눔완료로 바꾸거나, 이웃에게 나눔 상대로 선택되면 여기에 남아요." />
+          : <ol className="card history" style={{ marginTop: 12 }}>
+            {history.map((h) => (
+              <li key={h.role + h.id}>
+                <span className={`role ${h.role === "gave" ? "give" : "take"}`}>{h.role === "gave" ? "나눔" : "받음"}</span>
+                <Link href={`/posts/${h.id}`} className="grow"><b>{h.title}</b>
+                  <span className="meta" style={{ display: "block" }}>{h.role === "gave" ? (h.other ? `${h.other}님에게` : "나눔 상대 기록 없음") : `${h.other ?? "이웃"}님에게 받음`} · {h.at.slice(0, 10).replaceAll("-", ".")}</span></Link>
+              </li>))}
+          </ol>) : <>
         <div className="grid cards" style={{ marginTop: 12 }}>{list.map((p) => <PostCard key={p.id} post={p} />)}</div>
         {!list.length && (tab === "mine"
           ? <Empty icon="leaf" title="아직 올린 글이 없어요" action={<Link href="/new" className="btn btn-primary btn-sm">첫 나눔 올리기</Link>} />
           : <Empty icon="heart" title="찜한 글이 없어요" desc="마음에 드는 글의 하트를 눌러 보세요" />)}
+        </>}
       </section>
       <section className="section card" aria-label="설정">
         <Link href="/matches" className="menu-row"><Icon name="swap" /><span className="grow">매칭 후보 보기</span><Icon name="next" size={18} /></Link>
         <PushSetting />
+        {profile && <button className="menu-row" style={{ width: "100%", textAlign: "left" }} onClick={() => { setNick(profile.nickname); setNickErr(""); setNickOpen(true); }}><Icon name="user" /><span className="grow">닉네임 바꾸기</span><span className="meta">{profile.nickname}</span></button>}
+        <Link href="/guide" className="menu-row"><Icon name="leaf" /><span className="grow">이용 안내·안전 수칙</span><Icon name="next" size={18} /></Link>
         <Link href="/me/safety" className="menu-row"><Icon name="shield" /><span className="grow">차단·신고 내역</span><Icon name="next" size={18} /></Link>
         {isAdmin && <Link href="/admin" className="menu-row"><Icon name="flag" /><span className="grow">운영 검수 (관리자)</span><Icon name="next" size={18} /></Link>}
         {session && <button className="menu-row" style={{ width: "100%", textAlign: "left" }} onClick={signOut}><Icon name="back" /><span className="grow">로그아웃</span><span className="meta">{session.user.email}</span></button>}
       </section>
+      {nickOpen && profile && (
+        <Sheet title="닉네임 바꾸기" onClose={() => setNickOpen(false)}>
+          <input className="input" value={nick} maxLength={12} onChange={(e) => setNick(e.target.value)} aria-label="새 닉네임" />
+          <p className="meta" style={{ marginTop: 6 }}>2~12자. 이미 올린 글·메시지에는 예전 닉네임이 그대로 남아요.</p>
+          {nickErr && <p className="err" role="alert">{nickErr}</p>}
+          <button className="btn btn-primary btn-block" style={{ marginTop: 10 }} disabled={nickBusy || nick.trim().length < 2 || nick.trim() === profile.nickname} onClick={async () => {
+            setNickBusy(true); setNickErr("");
+            const d = { id: profile.dong_id, name: profile.dong_name ?? "", gu: profile.dong_area ?? "", lat: Number(profile.dong_lat), lon: Number(profile.dong_lon) };
+            const e = await saveProfile({ nickname: nick.trim(), dong: profile.dong_name ? d : dongOf(dongId), setBy: profile.dong_set_by });
+            setNickBusy(false);
+            if (e) setNickErr(e); else setNickOpen(false);
+          }}>저장</button>
+        </Sheet>
+      )}
     </>
   );
 }
