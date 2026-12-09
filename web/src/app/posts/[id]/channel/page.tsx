@@ -7,7 +7,7 @@ import { Icon } from "@/components/Icon";
 import { PushToggle } from "@/components/PushToggle";
 import { Empty, KindBadge, Sheet, StatusBadge, Thumb, TopBar } from "@/components/ui";
 import { chatTime } from "@/lib/chat";
-import { fetchChannel, pickUser, sendChannel, subscribeChannel, type CMsg } from "@/lib/channel";
+import { deleteChannel, editChannel, fetchChannel, pickUser, sendChannel, subscribeChannel, type CMsg } from "@/lib/channel";
 import { postDong } from "@/lib/data";
 import { useStore } from "@/lib/store";
 
@@ -23,13 +23,17 @@ export default function Room({ params }: { params: Promise<{ id: string }> }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [pick, setPick] = useState<CMsg | null>(null);
+  const [mineMenu, setMineMenu] = useState<CMsg | null>(null); // 내 메시지 메뉴
+  const [editing, setEditing] = useState<CMsg | null>(null);
+  const [confirmDel, setConfirmDel] = useState(false);
+  const upsert = (m: CMsg) => setMsgs((l) => { const a = l ?? []; return a.some((x) => x.id === m.id) ? a.map((x) => (x.id === m.id ? m : x)) : [...a, m]; });
   const endRef = useRef<HTMLDivElement>(null);
   const isHost = !!p?.mine;
 
   useEffect(() => {
     if (!p?.server) return;
     fetchChannel(id).then(setMsgs).catch(() => setMsgs([]));
-    return subscribeChannel(id, (m) => setMsgs((l) => ((l ?? []).some((x) => x.id === m.id) ? l : [...(l ?? []), m])));
+    return subscribeChannel(id, (m) => setMsgs((l) => { const a = l ?? []; return a.some((x) => x.id === m.id) ? a.map((x) => (x.id === m.id ? m : x)) : [...a, m]; }));
   }, [id, p?.server, uid]);
   useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [msgs?.length]);
 
@@ -39,17 +43,17 @@ export default function Room({ params }: { params: Promise<{ id: string }> }) {
   const people = new Set((msgs ?? []).filter((m) => m.sender_id !== p.ownerId).map((m) => m.sender_id)).size;
   const canWrite = !!session && !!profile && (p.status === "open" || p.status === "reserved");
   const phone = /\d{2,4}[- ]?\d{3,4}[- ]?\d{4}/.test(text);
-  const isSecret = isHost ? !!replyTo : secret;
+  const isSecret = editing ? !!editing.secret_to : isHost ? !!replyTo : secret;
 
   async function send() {
     const body = text.trim();
     if (!body || !uid || (phone && !isSecret)) return;
     setBusy(true); setErr("");
     try {
-      const m = await sendChannel(id, uid, body, isHost ? replyTo?.sender_id ?? null : secret ? p!.ownerId ?? null : null);
-      setMsgs((l) => ((l ?? []).some((x) => x.id === m.id) ? l : [...(l ?? []), m]));
+      if (editing) { upsert(await editChannel(editing.id, body)); setEditing(null); }
+      else upsert(await sendChannel(id, uid, body, isHost ? replyTo?.sender_id ?? null : secret ? p!.ownerId ?? null : null));
       setText("");
-    } catch { setErr("보내지 못했어요. 인터넷 연결을 확인해 주세요."); }
+    } catch { setErr(editing ? "고치지 못했어요. 다시 해 주세요." : "보내지 못했어요. 인터넷 연결을 확인해 주세요."); }
     setBusy(false);
   }
 
@@ -82,10 +86,14 @@ export default function Room({ params }: { params: Promise<{ id: string }> }) {
                 {!me && (isHost && !host
                   ? <button className="ch-name" onClick={() => setPick(m)}>{m.sender_nickname} ▾</button>
                   : <span className="ch-name">{m.sender_nickname}{host && <span className="role give" style={{ marginLeft: 4 }}>방장</span>}</span>)}
-                <span className={`bubble${m.secret_to ? " secret" : ""}`}>
+                {m.deleted_at ? <span className="bubble deleted">삭제된 메시지예요</span> : (
+                <span className={`bubble${m.secret_to ? " secret" : ""}${me ? " tappable" : ""}`} role={me ? "button" : undefined} tabIndex={me ? 0 : undefined}
+                  onClick={me ? () => setMineMenu(m) : undefined} onKeyDown={me ? (e) => { if (e.key === "Enter") setMineMenu(m); } : undefined}
+                  aria-label={me ? "내 메시지: 눌러서 수정·삭제" : undefined}>
                   {m.secret_to && <span className="secret-tag"><Icon name="shield" size={12} />비밀글{me && isHost ? ` · ${msgs.find((x) => x.sender_id === m.secret_to)?.sender_nickname ?? "이웃"}님에게` : ""}</span>}
                   {m.body}
-                </span>
+                  {m.edited_at && <span className="edited">(수정됨)</span>}
+                </span>)}
               </span>
               <span className="msg-time">{chatTime(m.created_at)}</span>
             </div>
@@ -96,11 +104,15 @@ export default function Room({ params }: { params: Promise<{ id: string }> }) {
       {err && <p className="err" role="alert">{err}</p>}
       {canWrite ? (
         <form className="composer" style={{ flexWrap: "wrap" }} onSubmit={(e) => { e.preventDefault(); void send(); }}>
-          {isHost && replyTo && (
+          {editing && (
+            <span className="reply-to" style={{ color: "var(--brand)" }}><Icon name="spark" size={14} />메시지 고치는 중
+              <button type="button" onClick={() => { setEditing(null); setText(""); }} aria-label="고치기 취소"><Icon name="close" size={14} /></button></span>
+          )}
+          {!editing && isHost && replyTo && (
             <span className="reply-to"><Icon name="shield" size={14} />{replyTo.sender_nickname}님에게 비밀 답장
               <button type="button" onClick={() => setReplyTo(null)} aria-label="비밀 답장 취소"><Icon name="close" size={14} /></button></span>
           )}
-          {!isHost && (
+          {!isHost && !editing && (
             <button type="button" className={`secret-btn${secret ? " on" : ""}`} onClick={() => setSecret((v) => !v)} aria-pressed={secret} aria-label="비밀글">
               <Icon name="shield" size={18} /><span>{secret ? "비밀" : "일반"}</span></button>
           )}
@@ -115,6 +127,25 @@ export default function Room({ params }: { params: Promise<{ id: string }> }) {
             : !profile ? <Link href={`/login?next=/posts/${p.id}/channel`} className="btn btn-primary btn-block">프로필 만들고 문의하기</Link>
             : <span className="meta">마감된 글이라 더 쓸 수 없어요</span>}
         </div>
+      )}
+      {mineMenu && (
+        <Sheet title="내 메시지" onClose={() => { setMineMenu(null); setConfirmDel(false); }}>
+          <p className="bubble" style={{ display: "block", marginBottom: 12 }}>{mineMenu.body}</p>
+          {!confirmDel ? (<>
+            <button className="btn btn-secondary btn-block" onClick={() => { setEditing(mineMenu); setText(mineMenu.body); setMineMenu(null); }}><Icon name="spark" size={18} />수정</button>
+            <button className="btn btn-danger btn-block" style={{ marginTop: 8 }} onClick={() => setConfirmDel(true)}><Icon name="close" size={18} />삭제</button>
+          </>) : (<>
+            <p style={{ margin: "0 0 12px" }}>이 메시지를 지울까요? 방에는 “삭제된 메시지예요”로 보여요.</p>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setConfirmDel(false)}>취소</button>
+              <button className="btn btn-danger" style={{ flex: 1 }} disabled={busy} onClick={async () => {
+                setBusy(true);
+                try { upsert(await deleteChannel(mineMenu.id)); } catch { setErr("지우지 못했어요. 다시 해 주세요."); }
+                setBusy(false); setMineMenu(null); setConfirmDel(false);
+              }}>지우기</button>
+            </div>
+          </>)}
+        </Sheet>
       )}
       {pick && (
         <Sheet title={`${pick.sender_nickname}님`} onClose={() => setPick(null)}>
