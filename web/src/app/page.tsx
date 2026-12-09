@@ -15,7 +15,7 @@ const FILTERS: { id: F; name: string }[] = [
 ];
 
 export default function Home() {
-  const { posts, distanceTo, today, profile } = useStore();
+  const { posts, distanceTo, today, profile, serverState, refreshServer } = useStore();
   const router = useRouter();
   const [f, setF] = useState<F>("all");
   const [q, setQ] = useState("");
@@ -67,6 +67,12 @@ export default function Home() {
           <Link href="/explore" className="link-more">더보기 <Icon name="next" size={14} /></Link>
         </div>
         <Chips items={FILTERS} value={f} onChange={setF} label="글 종류" />
+        {serverState === "error" && (
+          <p className="notice warn" style={{ marginTop: 10, alignItems: "center" }} role="status">
+            이웃 글을 불러오지 못했어요. 지금은 샘플 글만 보여요.
+            <button className="btn btn-secondary btn-sm" style={{ marginLeft: "auto" }} onClick={refreshServer}>다시</button>
+          </p>
+        )}
         <div className="grid cards" style={{ marginTop: 12 }}>
           {near.slice(0, 9).map((p) => <PostCard key={p.id} post={p} />)}
         </div>

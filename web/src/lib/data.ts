@@ -57,6 +57,7 @@ export type Post = {
   review?: string[];
   dong?: Dong; // 올릴 때의 동네(이름·중심 좌표)
   demoKm?: number; // 샘플 글: 내 동네에서의 보기용 거리
+  server?: boolean; // 서버에 저장된 글
 };
 
 export const postDong = (p: Post) => p.dong ?? dongOf(p.dongId);

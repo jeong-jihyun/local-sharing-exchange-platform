@@ -1,9 +1,10 @@
 "use client";
-// 1단계: 기기(localStorage)에 찜·내 글·동네를 저장. 2단계부터 Supabase로 옮긴다.
+// 찜·동네는 기기(localStorage), 로그인 전 내 글은 IndexedDB, 로그인 후 글은 서버(Supabase)
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { SAMPLE_KM, SAMPLE_POSTS, dongOf, postDong, registerDong, todaySeoul, type Dong, type Post } from "./data";
 import { check, isExpired, km } from "./engine";
 import { supabase, supabaseReady } from "./supabase";
+import { createPost, fetchNearby } from "./posts";
 import { get as idbGet, set as idbSet } from "idb-keyval";
 import type { Session } from "@supabase/supabase-js";
 
@@ -21,6 +22,9 @@ type Store = {
   favs: Set<string>;
   toggleFav: (id: string) => void;
   addPost: (p: Omit<Post, "id" | "posted" | "status" | "likes" | "views" | "requests" | "author" | "mine">) => Post;
+  publishPost: (p: { kind: Post["kind"]; title: string; desc: string; category: Post["category"]; exchangeWant?: string; photos: string[] }, onProgress?: (d: number, t: number) => void) => Promise<Post>;
+  serverState: "idle" | "loading" | "ok" | "error";
+  refreshServer: () => void;
   distanceTo: (p: Post) => number;
   today: string;
   saveError: string;
@@ -47,6 +51,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [favs, setFavs] = useState<Set<string>>(new Set());
   const [mine, setMine] = useState<Post[]>([]);
   const [saveError, setSaveError] = useState("");
+  const [server, setServer] = useState<Post[]>([]);
+  const [serverState, setServerState] = useState<Store["serverState"]>("idle");
+  const [reload, setReload] = useState(0);
   const today = todaySeoul();
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -114,11 +121,23 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       .catch(() => setSaveError("이 기기에 글을 저장하지 못했어요. 저장 공간이 부족하거나 사생활 보호 모드일 수 있어요. 사진 수를 줄여 다시 올려 주세요."));
   }, [ready, mine]);
 
+  // 서버 글: 동네·로그인이 바뀌면 다시 불러온다
+  const uid = session?.user.id;
+  useEffect(() => {
+    if (!ready || !supabaseReady) return;
+    let alive = true;
+    setServerState("loading");
+    fetchNearby(dong, uid).then((p) => { if (alive) { setServer(p); setServerState("ok"); } })
+      .catch(() => { if (alive) setServerState("error"); });
+    return () => { alive = false; };
+  }, [ready, dong, uid, reload]);
+  const refreshServer = useCallback(() => setReload((n) => n + 1), []);
+
   const posts = useMemo(() => {
     const samples = SAMPLE_POSTS.map((p) => ({ ...p, dongId: dong.id, dong, demoKm: SAMPLE_KM[p.id] ?? 1 }));
-    const all = [...mine, ...samples];
+    const all = [...server, ...mine, ...samples];
     return all.map((p) => (p.status !== "done" && isExpired(p, today) ? { ...p, status: "expired" as const } : p));
-  }, [mine, today, dong]);
+  }, [server, mine, today, dong]);
 
   const toggleFav = useCallback((id: string) => {
     setFavs((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -134,9 +153,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return post;
   }, [today, profile, dong]);
 
+  const publishPost: Store["publishPost"] = useCallback(async (p, onProgress) => {
+    if (!session || !profile) throw new Error("로그인과 프로필이 필요해요");
+    const post = await createPost({ uid: session.user.id, nickname: profile.nickname, dong, ...p }, onProgress);
+    setServer((s) => [post, ...s]);
+    return post;
+  }, [session, profile, dong]);
+
   const distanceTo = useCallback((p: Post) => p.demoKm ?? km(dong, postDong(p)), [dong]);
 
-  const value = { ready, dongId, setDong, posts, favs, toggleFav, addPost, distanceTo, today, saveError, session, profile, authReady, saveProfile, signOut };
+  const value = { ready, dongId, setDong, posts, favs, toggleFav, addPost, publishPost, serverState, refreshServer, distanceTo, today, saveError, session, profile, authReady, saveProfile, signOut };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

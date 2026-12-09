@@ -37,7 +37,8 @@ export default function Login() {
   const [pickBy, setPickBy] = useState<"gps" | "manual">("manual");
 
   useEffect(() => { if (left <= 0) return; const t = setTimeout(() => setLeft(left - 1), 1000); return () => clearTimeout(t); }, [left]);
-  useEffect(() => { if (authReady && session && profile) router.replace("/me"); }, [authReady, session, profile, router]);
+  const next = () => { const n = typeof window !== "undefined" ? new URLSearchParams(location.search).get("next") : null; return n && n.startsWith("/") && !n.startsWith("//") ? n : null; };
+  useEffect(() => { if (authReady && session && profile) router.replace(next() ?? "/me"); }, [authReady, session, profile, router]);
   useEffect(() => { setPickDong(dongOf(dongId)); }, [dongId]);
 
   async function send() {
@@ -68,7 +69,7 @@ export default function Login() {
     setBusy(true);
     const e = await saveProfile({ nickname: n, dong: pickDong, setBy: pickBy });
     setBusy(false);
-    if (e) setErr(e); else router.replace("/");
+    if (e) setErr(e); else router.replace(next() ?? "/");
   }
 
   if (!supabaseReady) return <><TopBar title="로그인" /><p className="notice warn">로그인 서버 설정이 아직 없어요.</p></>;
