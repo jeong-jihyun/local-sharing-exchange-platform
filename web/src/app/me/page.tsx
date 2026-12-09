@@ -5,9 +5,13 @@ import { Icon } from "@/components/Icon";
 import { Avatar } from "@/components/Art";
 import { Chips, DongPicker, Empty, PostCard, TopBar } from "@/components/ui";
 import { useStore } from "@/lib/store";
+import { EXPIRE_DAYS, daysBetween } from "@/lib/engine";
 
 export default function Me() {
-  const { posts, favs, session, profile, signOut, authReady } = useStore();
+  const { posts, favs, session, profile, signOut, authReady, editPost, today } = useStore();
+  const [bumping, setBumping] = useState("");
+  const soon = posts.filter((p) => p.mine && p.server && (p.status === "open" || p.status === "reserved") && EXPIRE_DAYS - daysBetween(p.posted, today) <= 3);
+  const expiredMine = posts.filter((p) => p.mine && p.server && p.status === "expired");
   const [tab, setTab] = useState<"mine" | "fav">("mine");
   const mine = posts.filter((p) => p.mine);
   const favList = posts.filter((p) => favs.has(p.id));
@@ -27,6 +31,23 @@ export default function Me() {
         {authReady && !session && <Link href="/login" className="btn btn-primary btn-sm">로그인</Link>}
       </div>
       {authReady && session && !profile && <Link href="/login" className="notice warn" style={{ marginTop: 12 }}>프로필(닉네임·동네)을 아직 만들지 않았어요. 눌러서 마저 만들기</Link>}
+      {[...soon, ...expiredMine].length > 0 && (
+        <section className="card" style={{ padding: 14, marginTop: 12, borderColor: "#f2d3a8", background: "#fffaf2" }} aria-label="곧 만료되는 글">
+          <p className="label" style={{ margin: 0, color: "var(--warn)" }}><Icon name="clock" size={16} /> 곧 만료되거나 만료된 글 {soon.length + expiredMine.length}개</p>
+          {[...soon, ...expiredMine].map((p) => {
+            const left = EXPIRE_DAYS - daysBetween(p.posted, today);
+            return (
+              <div key={p.id} className="req-row">
+                <Link href={`/posts/${p.id}`} style={{ flex: 1, minWidth: 0 }}><b>{p.title}</b><span className="meta" style={{ display: "block" }}>{left > 0 ? `${left}일 뒤 만료` : left === 0 ? "오늘 만료" : "만료됨"}</span></Link>
+                <button className="btn btn-secondary btn-sm" disabled={bumping === p.id} onClick={async () => {
+                  setBumping(p.id); try { await editPost(p.id, { posted_on: today, ...(p.status === "expired" ? { status: "open" as const } : {}) }); } catch { /* 아래 목록에서 다시 */ } setBumping("");
+                }}>{bumping === p.id ? "올리는 중…" : "다시 올리기"}</button>
+              </div>
+            );
+          })}
+          <p className="meta" style={{ marginTop: 6 }}>다시 올리면 오늘부터 14일 동안 다시 보여요.</p>
+        </section>
+      )}
       <div className="stats" aria-label="나의 나눔 기록">
         <div className="card stat"><b>{mine.length}</b><span>올린 글</span></div>
         <div className="card stat"><b>{shared}</b><span>나눔 완료</span></div>

@@ -280,3 +280,8 @@ img { max-width: 100%; display: block; }
 .btn-danger { background: #fff; color: var(--danger); border: 1.5px solid #e6b3b3; }
 .owner { padding: var(--s4); margin-top: var(--s4); }
 .seg button:disabled { opacity: .55; cursor: not-allowed; }
+.req-state { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; height: 52px; border-radius: 14px; background: #eceeed; color: var(--text-2); font-weight: 700; font-size: 14.5px; }
+.req-state.ok { background: var(--brand-soft); color: var(--brand-dark); }
+.action-bar > .btn, .action-bar > a.btn { flex: 1; }
+.req-row { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.req-row:last-child { border-bottom: 0; }

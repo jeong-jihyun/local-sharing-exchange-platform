@@ -1,7 +1,9 @@
 "use client";
 // 내 글 관리: 상태(진행중·예약중·나눔완료), 고치기, 지우기
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Avatar } from "./Art";
+import { fetchRequests, setRequestStatus, type Req } from "@/lib/posts";
 import { Icon } from "./Icon";
 import { Sheet } from "./ui";
 import { CATEGORIES, type CategoryId, type Post, type Status } from "@/lib/data";
@@ -12,7 +14,10 @@ const STEPS: { id: Status; name: string }[] = [
 ];
 
 export function OwnerPanel({ post }: { post: Post }) {
-  const { editPost, removePost } = useStore();
+  const { editPost, removePost, refreshServer } = useStore();
+  const [reqs, setReqs] = useState<Req[] | null>(null);
+  useEffect(() => { if (post.server) fetchRequests(post.id).then(setReqs).catch(() => setReqs([])); }, [post.id, post.server]);
+  const live = (reqs ?? []).filter((r) => r.status !== "cancelled");
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -47,6 +52,30 @@ export function OwnerPanel({ post }: { post: Post }) {
           {expired && <p className="meta" style={{ marginTop: 6 }}>14일이 지나 만료된 글이에요.</p>}
         </>
       ) : <p className="meta" style={{ marginTop: 6 }}>이 기기에만 저장된 글이에요(로그인 전에 쓴 글).</p>}
+      {post.server && (
+        <div style={{ marginTop: 14 }}>
+          <p className="label" style={{ margin: "0 0 4px" }}>{post.kind === "want" ? "가지고 있다는 이웃" : "받고 싶어요 신청"} {live.length}명</p>
+          {reqs === null && <p className="meta">불러오는 중…</p>}
+          {reqs && !live.length && <p className="meta">아직 신청이 없어요. 신청이 오면 여기서 한 분을 골라요.</p>}
+          {live.map((r) => (
+            <div key={r.id} className="req-row">
+              <Avatar name={r.requester_nickname} size={36} />
+              <span style={{ flex: 1, minWidth: 0 }}><b>{r.requester_nickname}</b>
+                {r.message && <span className="meta" style={{ display: "block" }}>“{r.message}”</span>}</span>
+              {r.status === "chosen" ? <span className="badge st-reserved">선택함</span>
+                : r.status === "declined" ? <span className="badge st-done">거절함</span>
+                : <span style={{ display: "flex", gap: 6 }}>
+                    <button className="btn btn-primary btn-sm" disabled={busy || post.status === "done" || inReview} onClick={() => run(async () => {
+                      const u = await setRequestStatus(r.id, "chosen"); setReqs((l) => (l ?? []).map((x) => (x.id === r.id ? u : x))); refreshServer();
+                    })}>선택</button>
+                    <button className="btn btn-secondary btn-sm" disabled={busy} onClick={() => run(async () => {
+                      const u = await setRequestStatus(r.id, "declined"); setReqs((l) => (l ?? []).map((x) => (x.id === r.id ? u : x))); refreshServer();
+                    })}>거절</button>
+                  </span>}
+            </div>
+          ))}
+        </div>
+      )}
       <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
         {post.server && <button className="btn btn-secondary btn-sm" style={{ flex: 1 }} onClick={() => setEditing(true)} disabled={busy}><Icon name="spark" size={16} />고치기</button>}
         <button className="btn btn-sm btn-danger" style={{ flex: 1 }} onClick={() => setDeleting(true)} disabled={busy}><Icon name="close" size={16} />지우기</button>

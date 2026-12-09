@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { use, useEffect } from "react";
 import { OwnerPanel } from "@/components/OwnerPanel";
+import { RequestBox } from "@/components/RequestBox";
 import { Icon } from "@/components/Icon";
 import { Avatar } from "@/components/Art";
 import { Empty, Gallery, KindBadge, StatusBadge, TopBar, useToast } from "@/components/ui";
@@ -21,7 +22,6 @@ export default function Detail({ params }: { params: Promise<{ id: string }> }) 
   const fav = favs.has(p.id);
   const left = EXPIRE_DAYS - daysBetween(p.posted, today);
   const closed = p.status === "done" || p.status === "expired";
-  const cta = p.kind === "want" ? "가지고 있어요" : p.kind === "exchange" ? "교환 신청하기" : "받고 싶어요 신청";
 
   return (
     <>
@@ -52,9 +52,8 @@ export default function Detail({ params }: { params: Promise<{ id: string }> }) 
           <p className="notice" style={{ marginTop: 12 }}><Icon name="shield" size={18} /> 정확한 주소는 공개되지 않아요. 만날 땐 공공장소를 이용해 주세요.</p>
           <div className="action-bar">
             <button className={`action-fav${fav ? " on" : ""}`} onClick={() => toggleFav(p.id)} aria-pressed={fav} aria-label={fav ? "찜 해제" : "찜하기"}><Icon name="heart" /></button>
-            <button className="btn btn-primary" disabled={closed || p.mine} onClick={() => toast.show("신청·채팅은 5~6단계에서 연결됩니다")}>
-              {p.mine ? "내가 쓴 글" : closed ? "마감된 글" : cta}
-            </button>
+            {p.mine ? <span className="req-state">내가 쓴 글</span>
+              : <RequestBox post={p} closed={closed || p.status === "reserved"} onDemo={() => toast.show("샘플 글이라 신청할 수 없어요")} />}
           </div>
           <div style={{ height: 96 }} className="spacer-mobile" />
         </div>
