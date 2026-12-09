@@ -28,7 +28,7 @@ export function RequestBox({ post, closed, onDemo }: { post: Post; closed: boole
   if (!post.server) return <button className="btn btn-primary" disabled={closed} onClick={onDemo}>{closed ? "마감된 글" : cta}</button>;
   if (!session || !profile) return <Link className="btn btn-primary" href={`/login?next=/posts/${post.id}`}>로그인하고 {cta}</Link>;
 
-  if (mine && mine.status === "chosen") return <span className="req-state ok"><Icon name="check" size={18} />선택됐어요! 채팅은 곧 열려요</span>;
+  if (mine && mine.status === "chosen") return <Link className="btn btn-primary" href="/chat"><Icon name="chat" size={18} />선택됐어요! 채팅하기</Link>;
   if (mine && mine.status === "declined") return <span className="req-state">다른 이웃에게 나눔됐어요</span>;
   if (mine && mine.status === "pending") {
     return (

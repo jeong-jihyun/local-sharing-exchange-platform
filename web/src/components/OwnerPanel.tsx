@@ -1,5 +1,6 @@
 "use client";
 // 내 글 관리: 상태(진행중·예약중·나눔완료), 고치기, 지우기
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar } from "./Art";
@@ -62,7 +63,7 @@ export function OwnerPanel({ post }: { post: Post }) {
               <Avatar name={r.requester_nickname} size={36} />
               <span style={{ flex: 1, minWidth: 0 }}><b>{r.requester_nickname}</b>
                 {r.message && <span className="meta" style={{ display: "block" }}>“{r.message}”</span>}</span>
-              {r.status === "chosen" ? <span className="badge st-reserved">선택함</span>
+              {r.status === "chosen" ? <Link href="/chat" className="btn btn-primary btn-sm"><Icon name="chat" size={16} />채팅</Link>
                 : r.status === "declined" ? <span className="badge st-done">거절함</span>
                 : <span style={{ display: "flex", gap: 6 }}>
                     <button className="btn btn-primary btn-sm" disabled={busy || post.status === "done" || inReview} onClick={() => run(async () => {

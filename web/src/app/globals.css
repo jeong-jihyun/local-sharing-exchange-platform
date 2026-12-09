@@ -285,3 +285,23 @@ img { max-width: 100%; display: block; }
 .action-bar > .btn, .action-bar > a.btn { flex: 1; }
 .req-row { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
 .req-row:last-child { border-bottom: 0; }
+/* 채팅 */
+.chat-row { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.chat-mid { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.chat-top { display: flex; justify-content: space-between; gap: 8px; }
+.chat-sub, .chat-last { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block !important; }
+.chat-last { font-size: 14px; color: var(--text); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); flex: none; }
+.room { display: flex; flex-direction: column; min-height: calc(100dvh - var(--nav-h) - 40px); }
+.room-post { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--border); border-radius: var(--r-sm); padding: 10px 12px; font-size: 14px; font-weight: 600; }
+.room-post span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.msgs { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 12px 0 90px; }
+.msg { display: flex; align-items: flex-end; gap: 6px; max-width: 82%; }
+.msg.me { align-self: flex-end; flex-direction: row-reverse; }
+.bubble { padding: 10px 14px; border-radius: 16px; background: #fff; border: 1px solid var(--border); white-space: pre-wrap; word-break: break-word; font-size: 15px; }
+.msg.me .bubble { background: var(--brand-soft); border-color: #cfe6dc; }
+.msg-time { font-size: 11px; color: var(--text-2); flex: none; }
+.composer { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); z-index: 15; display: flex; gap: 8px; padding: 10px 12px; background: #fff; border-top: 1px solid var(--border); }
+.composer .input { flex: 1; height: 48px; }
+.composer .btn { width: 52px; height: 48px; padding: 0; }
+@media (min-width: 1024px) { .composer { left: 232px; } }
